@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CRICSTAR 11
 
-## Getting Started
+Free-to-play fantasy cricket for private leagues. IPL 2027 first.
 
-First, run the development server:
+**Stack:** Next.js 15 (App Router, TypeScript, Tailwind) · Supabase (Postgres, Auth, Row Level Security) · Vercel.
+
+## What works now (Phase 1)
+
+- Google sign-in (Gmail only), with sessions that persist across devices
+- Tournament hub: IPL 2027 plus three Coming Soon ICC tournaments
+- IPL 2027 retained roster: 184 players, 10 franchises, provisional credits
+- Fixtures list (admins add official fixtures)
+- Squad builder for each match, with live rule checks, captain and vice-captain, save and edit until the lock
+- All rules enforced in the database, not just in the browser:
+  - exactly 11 players, 100 credits
+  - max 4 overseas, min 7 Indian
+  - at least 1 WK, 3 BAT, 1 AR and 3 BOWL
+  - max 6 players from one team
+  - only players from the two teams in the match
+  - locks at the scheduled start
+- Admin page: add fixtures and change match status (all changes audited)
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # fill in your Supabase URL + anon key
+npm install --legacy-peer-deps
+npm run dev                  # http://localhost:3000
+npm test                     # 25 tests: rules + real migration in in-memory Postgres
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Full setup (Supabase project, Google OAuth, Vercel) is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project map
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Path | What |
+|---|---|
+| `supabase/migrations/` | Database schema, rule enforcement and RLS |
+| `supabase/seed.sql` | Generated from `data/` by `npm run seed:generate` (validates the 184 baseline) |
+| `data/ipl2027_retained_provisional.csv` | Roster + provisional credits (edit here, then regenerate) |
+| `src/lib/rules.ts` | Squad rules for instant feedback (server repeats them) |
+| `src/app/match/[id]/SquadBuilder.tsx` | Squad builder screen |
+| `docs/` | Status, schema, roster, security, data sources, deployment |

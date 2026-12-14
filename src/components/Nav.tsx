@@ -1,0 +1,61 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const ICONS: Record<string, string> = {
+  home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  trophy: "M8 4h8v4a4 4 0 0 1-8 0zM6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3M12 12v4m-4 4h8m-6-4h4",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4m8-4v4",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0",
+  shield: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z",
+};
+
+function Icon({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+export default function Nav({ isAdmin }: { isAdmin: boolean }) {
+  const path = usePathname();
+  if (path.startsWith("/login")) return null;
+  const items = [
+    { href: "/", label: "Home", icon: "home" },
+    { href: "/tournaments", label: "Tournaments", icon: "trophy" },
+    { href: "/tournaments/ipl-2027", label: "Fixtures", icon: "calendar" },
+    { href: "/profile", label: "Profile", icon: "user" },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "shield" }] : []),
+  ];
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) && !(href === "/tournaments" && path.startsWith("/tournaments/")));
+
+  return (
+    <>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-bg-2/80 p-5 backdrop-blur md:flex">
+        <Link href="/" className="mb-8 font-display text-xl font-extrabold tracking-tight">
+          CRICSTAR <span className="text-gold">11</span>
+        </Link>
+        <nav className="flex flex-col gap-1">
+          {items.map((it) => (
+            <Link key={it.href} href={it.href}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                active(it.href) ? "bg-card-2 text-ink" : "text-ink-2 hover:bg-card hover:text-ink"}`}>
+              <span className={active(it.href) ? "text-gold" : ""}><Icon name={it.icon} /></span>
+              {it.label}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-bg-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        {items.map((it) => (
+          <Link key={it.href} href={it.href}
+            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] ${active(it.href) ? "text-gold" : "text-ink-2"}`}>
+            <Icon name={it.icon} />
+            {it.label}
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}
