@@ -19,9 +19,31 @@ const ROUTES: [RegExp, string][] = [
   [/^\/$/, "fireworks"],
 ];
 
+export function artFor(path: string) {
+  return ROUTES.find(([re]) => re.test(path))?.[1] ?? "stadium";
+}
+
+/** A cover strip of the page's artwork under the top bar; the page content overlaps its fade. */
+export function PageCover() {
+  const path = usePathname();
+  if (path.startsWith("/login")) return null;
+  const name = artFor(path);
+  return (
+    <div aria-hidden className="page-cover pointer-events-none relative -mb-16 h-36 overflow-hidden sm:h-44 md:-mb-20 md:h-56">
+      <picture key={name}>
+        <source media="(max-width: 768px)" srcSet={`/bg/${name}-sm.webp`} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/bg/${name}.webp`} alt="" decoding="async" className="cover-img h-full w-full object-cover object-[70%_45%]" />
+      </picture>
+      <div className="absolute inset-0 bg-gradient-to-r from-[#040916]/80 via-[#040916]/20 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-b from-transparent to-[#040916]" />
+    </div>
+  );
+}
+
 export default function BackgroundArt() {
   const path = usePathname();
-  const name = ROUTES.find(([re]) => re.test(path))?.[1] ?? "stadium";
+  const name = artFor(path);
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <picture key={name} className="bg-art absolute inset-x-0 top-0 block h-[78vh] md:left-60">

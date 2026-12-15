@@ -308,3 +308,8 @@ body {
 }
 @keyframes art-in { from { opacity: 0; transform: scale(1.04); } to { opacity: .78; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bg-art { animation: none; } }
+
+.cover-img { animation: cover-in 1.4s ease both, cover-drift 30s ease-in-out infinite alternate; filter: saturate(1.1) brightness(1.15); }
+@keyframes cover-in { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes cover-drift { from { transform: scale(1); } to { transform: scale(1.07) translateX(-1.5%); } }
+@media (prefers-reduced-motion: reduce) { .cover-img { animation: none; } }
