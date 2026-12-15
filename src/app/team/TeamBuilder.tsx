@@ -9,26 +9,31 @@ import { createClient } from "@/lib/supabase/client";
 
 const ROLES: Role[] = ["WK", "BAT", "AR", "BOWL"];
 
+export interface SeasonStatus {
+  next: { id: string; label: string; start: string; codes: [string, string]; stageLabel: string } | null;
+  seasonOver: boolean;
+  phase: "pre" | "league" | "playoff";
+  baseline: string[] | null;
+  subs: { limit: number; used: number } | null;
+  boosters: Record<Power, { allowed: number; used: number }>;
+}
+
 interface Props {
-  matchId: string;
-  title: string;
-  subtitle: string;
-  scheduledStart: string;
-  locked: boolean;
+  tournamentId: string;
   rules: SquadRules;
   pool: PoolPlayer[];
-  teamCodes: [string, string];
+  teamCodes: string[];
+  status: SeasonStatus;
   saved: { playerIds: string[]; captainId: string; viceCaptainId: string; power: Power | null; twelfthManId: string | null } | null;
-  /** Powers still available for this match (already excludes ones spent in other matches). */
-  powersOpen: Record<Power, boolean>;
-  powersAllowedHere: boolean;
   multipliers: { captain: number; viceCaptain: number } | null;
 }
 
 const POWERS: Power[] = ["foreign_2x", "indian_2x", "twelfth_man"];
 
-export default function SquadBuilder(props: Props) {
-  const { rules, pool, locked } = props;
+export default function TeamBuilder(props: Props) {
+  const { rules, pool, status } = props;
+  const locked = status.seasonOver;
+  const nextCodes: string[] = status.next?.codes ?? [];
   const router = useRouter();
   const byId = useMemo(() => new Map(pool.map((p) => [p.id, p])), [pool]);
   const [picked, setPicked] = useState<string[]>(props.saved?.playerIds ?? []);
@@ -37,7 +42,7 @@ export default function SquadBuilder(props: Props) {
   const [power, setPower] = useState<Power | null>(props.saved?.power ?? null);
   const [twelfth, setTwelfth] = useState<string | null>(props.saved?.twelfthManId ?? null);
   const [twelfthQuery, setTwelfthQuery] = useState("");
-  const [step, setStep] = useState<"pick" | "captain">(props.saved && !locked ? "pick" : props.saved ? "captain" : "pick");
+  const [step, setStep] = useState<"pick" | "captain">("pick");
   const [role, setRole] = useState<Role | "ALL">("ALL");
   const [team, setTeam] = useState<string>("ALL");
   const [origin, setOrigin] = useState<"ALL" | "IND" | "OS">("ALL");
@@ -47,15 +52,19 @@ export default function SquadBuilder(props: Props) {
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const selected = picked.map((id) => byId.get(id)!).filter(Boolean);
+  // Net substitutions against the team locked at the last deadline (none before Match 1).
+  const subsThis = status.baseline ? picked.filter((id) => !status.baseline!.includes(id)).length : 0;
+  const subsLeft = status.subs ? status.subs.limit - status.subs.used - subsThis : null;
   const s = summarise(selected, rules);
   const full = s.count === rules.squadSize;
   const squadErrors = validateSquad(selected, rules);
   const finalErrors = [
     ...validateSquad(selected, rules, captain, vice),
     ...(power === "twelfth_man" && !twelfth ? ["Choose your 12TH MAN"] : []),
+    ...(subsLeft !== null && subsLeft < 0 ? [`Not enough substitutions (${-subsLeft} over)`] : []),
   ];
   const twelfthPlayer = twelfth ? byId.get(twelfth) ?? null : null;
-  const twelfthOptions = pool.filter((p) => !picked.includes(p.id) &&
+  const twelfthOptions = pool.filter((p) => !picked.includes(p.id) && nextCodes.includes(p.franchiseCode) &&
     (!twelfthQuery || p.name.toLowerCase().includes(twelfthQuery.toLowerCase())));
 
   const visible = pool.filter((p) =>
@@ -87,13 +96,13 @@ export default function SquadBuilder(props: Props) {
   async function save() {
     setSaving(true);
     setFlash(null);
-    const { error } = await createClient().rpc("save_fantasy_team", {
-      p_match_id: props.matchId, p_player_ids: picked, p_captain_id: captain, p_vice_captain_id: vice,
-      p_power: power, p_twelfth_man_id: power === "twelfth_man" ? twelfth : null,
+    const { error } = await createClient().rpc("save_season_team", {
+      p_tournament_id: props.tournamentId, p_player_ids: picked, p_captain_id: captain, p_vice_captain_id: vice,
+      p_booster: power, p_twelfth_man_id: power === "twelfth_man" ? twelfth : null,
     });
     setSaving(false);
     if (error) { setFlash(error.message); return; }
-    setSavedMsg("Team saved. You can edit it until the scheduled start.");
+    setSavedMsg(status.next ? `Team saved for ${status.next.label}. It carries on to later matches until you change it.` : "Team saved.");
     router.refresh();
   }
 
@@ -111,16 +120,23 @@ export default function SquadBuilder(props: Props) {
         <span><span className="num">{s.count}/{rules.squadSize}</span> <span className="text-ink-2">players</span></span>
         <span><span className={`num ${s.creditsLeft < 0 ? "text-loss" : "text-gold"}`}>{s.creditsLeft.toFixed(1)}</span> <span className="text-ink-2">cr left</span></span>
         <span><span className="num">{s.overseas}/{rules.maxOverseas}</span> <span className="text-ink-2">OS</span></span>
+        {status.baseline && subsLeft !== null && <span><span className={`num ${subsLeft < 0 ? "text-loss" : "text-cyan"}`}>{subsLeft}</span> <span className="text-ink-2">subs</span></span>}
       </div>
       {/* Header + live counters */}
       <div className="card z-20 p-4 md:sticky md:top-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h1 className="font-display text-xl font-extrabold">{props.title}</h1>
-            <p className="text-xs text-ink-2">{props.subtitle}</p>
+            <h1 className="font-display text-xl font-extrabold">My Team · IPL 2027</h1>
+            <p className="text-xs text-ink-2">
+              {locked ? "The season is over." : status.next
+                ? `Next deadline: ${status.next.label} · ${status.next.start}${status.next.stageLabel ? ` · ${status.next.stageLabel}` : ""}`
+                : "Fixtures aren't out yet. Build your team now; changes are free until Match 1."}
+            </p>
           </div>
-          <span className={`chip ${locked ? "!border-loss/50 !text-loss" : "!border-cyan/40 !text-cyan"}`}>
-            {locked ? "Locked" : "Locks at scheduled start"}
+          <span className={`chip ${subsLeft !== null && subsLeft < 0 ? "!border-loss/50 !text-loss" : "!border-cyan/40 !text-cyan"}`}>
+            {status.baseline && status.subs
+              ? `${subsThis} sub${subsThis === 1 ? "" : "s"} now · ${Math.max(subsLeft ?? 0, 0)}/${status.subs.limit} left${status.phase === "playoff" ? " (playoffs)" : ""}`
+              : "Unlimited changes before Match 1"}
           </span>
         </div>
         <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-4">
@@ -138,9 +154,9 @@ export default function SquadBuilder(props: Props) {
               {r} {s.byRole[r]} (min {rules.minByRole[r]})
             </span>
           ))}
-          {props.teamCodes.map((c) => (
-            <span key={c} className={`chip !py-0.5 ${(s.byFranchise[c] ?? 0) > rules.maxFromOneTeam ? "!text-loss" : ""}`}>
-              {c} {s.byFranchise[c] ?? 0}/{rules.maxFromOneTeam}
+          {Object.entries(s.byFranchise).filter(([, n]) => n >= rules.maxFromOneTeam - 1).map(([c, n]) => (
+            <span key={c} className={`chip !py-0.5 ${n > rules.maxFromOneTeam ? "!text-loss" : ""}`}>
+              {c} {n}/{rules.maxFromOneTeam}
             </span>
           ))}
         </div>
@@ -161,7 +177,7 @@ export default function SquadBuilder(props: Props) {
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {["ALL", ...props.teamCodes].map((c) => (
-                <button key={c} className="chip" data-on={team === c} onClick={() => setTeam(c)}>{c === "ALL" ? "Both teams" : c}</button>
+                <button key={c} className="chip" data-on={team === c} onClick={() => setTeam(c)}>{c === "ALL" ? "All teams" : c}</button>
               ))}
               {(["ALL", "IND", "OS"] as const).map((o) => (
                 <button key={o} className="chip" data-on={origin === o} onClick={() => setOrigin(o)}>
@@ -189,6 +205,8 @@ export default function SquadBuilder(props: Props) {
                       <p className="truncate text-xs text-ink-2">
                         {p.franchiseCode} · {ROLE_LABEL[p.role]}{!p.roleVerified && " (unverified)"}
                         {p.isOverseas ? <span className="text-cyan"> · ✈ Overseas</span> : " · Indian"}
+                        {nextCodes.includes(p.franchiseCode) && <span className="text-win"> · plays next</span>}
+                        {on && status.baseline && !status.baseline.includes(p.id) && <span className="text-gold"> · sub</span>}
                       </p>
                       {why && <p className="truncate text-[11px] text-muted">{why}</p>}
                     </div>
@@ -210,7 +228,7 @@ export default function SquadBuilder(props: Props) {
             <div className="sticky bottom-[4.5rem] z-20 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-xl md:border">
               <button className="btn btn-gold w-full shadow-lg" disabled={!full || squadErrors.length > 0}
                 onClick={() => { setStep("captain"); setFlash(null); }}>
-                {full ? (squadErrors.length ? squadErrors[0] : "Next: choose captain & vice-captain") : `Select ${rules.squadSize - s.count} more player${rules.squadSize - s.count === 1 ? "" : "s"}`}
+                {full ? (squadErrors.length ? squadErrors[0] : "Next: captain, vice-captain & booster") : `Select ${rules.squadSize - s.count} more player${rules.squadSize - s.count === 1 ? "" : "s"}`}
               </button>
             </div>
           )}
@@ -218,7 +236,7 @@ export default function SquadBuilder(props: Props) {
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold">{locked ? "Your locked XI" : "Captain (C) & vice-captain (VC)"}</h2>
+            <h2 className="font-display text-lg font-bold">{locked ? "Your final XI" : "Captain (C) & vice-captain (VC)"}</h2>
             {!locked && <button className="btn btn-ghost text-sm" onClick={() => setStep("pick")}>Edit players</button>}
           </div>
           {!locked && props.multipliers && (
@@ -253,11 +271,11 @@ export default function SquadBuilder(props: Props) {
             ))}
           </ul>
           <section className="mt-6">
-            <h2 className="font-display text-lg font-bold">Super Power <span className="text-sm font-normal text-ink-2">· optional</span></h2>
+            <h2 className="font-display text-lg font-bold">Booster for {status.next?.label ?? "the next match"} <span className="text-sm font-normal text-ink-2">· optional</span></h2>
             <p className="mt-1 text-sm text-ink-2">
-              {props.powersAllowedHere
-                ? "Each power can be used once a season, in league matches only. One power per match."
-                : "Powers can't be used in the playoffs."}
+              {status.next
+                ? "Each booster can be used once a season, one per match. It applies to the next match only. Used boosters aren't refunded if a match is abandoned."
+                : "Boosters unlock once the fixtures are out."}
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <button disabled={locked} onClick={() => { setPower(null); setSavedMsg(null); }}
@@ -266,13 +284,14 @@ export default function SquadBuilder(props: Props) {
                 <p className="text-xs text-ink-2">Save your powers for a bigger match.</p>
               </button>
               {POWERS.map((pw) => {
-                const open = props.powersAllowedHere && (props.powersOpen[pw] || props.saved?.power === pw);
+                const b = status.boosters[pw];
+                const open = !!status.next && !!b && b.used < b.allowed;
                 const on = power === pw;
                 return (
                   <button key={pw} disabled={locked || !open} onClick={() => { setPower(pw); setSavedMsg(null); }}
                     className={`card p-3 text-left transition ${on ? "glow-gold" : ""} ${open ? "" : "opacity-45"}`}>
                     <p className="font-semibold">{pw === "twelfth_man" ? "🤫 " : "⚡ "}{POWER_LABEL[pw]}</p>
-                    <p className="text-xs text-ink-2">{open ? POWER_BLURB[pw] : props.powersAllowedHere ? "Already used this season." : "Not available in the playoffs."}</p>
+                    <p className="text-xs text-ink-2">{open ? POWER_BLURB[pw] : status.next ? "Already used this season." : "Available once fixtures are out."}</p>
                   </button>
                 );
               })}
@@ -281,7 +300,7 @@ export default function SquadBuilder(props: Props) {
             {power === "twelfth_man" && (
               <div className="card mt-3 p-4">
                 <p className="text-sm font-semibold">Your secret 12TH MAN</p>
-                <p className="text-xs text-ink-2">Anyone from either team who isn&apos;t in your XI. No credits needed. Only you can see this until the match ends.</p>
+                <p className="text-xs text-ink-2">Anyone from {nextCodes.join(" or ")} who isn&apos;t in your XI. No credits needed. Only you can see this until the match ends.</p>
                 {twelfthPlayer && (
                   <div className="mt-3 flex items-center gap-3 rounded-xl bg-gold/10 p-2">
                     <PlayerAvatar name={twelfthPlayer.name} color={twelfthPlayer.franchiseColor} photo={twelfthPlayer.photo} size={40} />
@@ -313,7 +332,7 @@ export default function SquadBuilder(props: Props) {
           {!locked && (
             <div className="sticky bottom-[4.5rem] z-20 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-xl md:border">
               <button className="btn btn-gold w-full shadow-lg" disabled={saving || finalErrors.length > 0} onClick={save}>
-                {saving ? "Saving…" : finalErrors.length ? finalErrors[0] : props.saved ? "Save changes" : "Save team"}
+                {saving ? "Saving…" : finalErrors.length ? finalErrors[0] : props.saved ? (subsThis ? `Save · uses ${subsThis} sub${subsThis === 1 ? "" : "s"}` : "Save changes") : "Save team"}
               </button>
             </div>
           )}

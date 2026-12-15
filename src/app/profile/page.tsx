@@ -14,8 +14,9 @@ async function rename(formData: FormData) {
 
 export default async function Profile() {
   const { profile, supabase } = await getSessionUser();
-  const { data: powers } = await supabase.rpc("my_powers", { p_tournament_id: "ipl-2027" });
-  const rows = (powers ?? []) as { power: Power; allowed: number; used: number }[];
+  const { data: ms } = await supabase.rpc("my_season", { p_tournament_id: "ipl-2027" });
+  const season = ms as { phase: string; subs: Record<string, { limit: number; used: number }>; boosters: { key: Power; allowed: number; used: number }[] } | null;
+  const rows = (season?.boosters ?? []).map((b) => ({ power: b.key, allowed: b.allowed, used: b.used }));
   return (
     <div className="mx-auto max-w-xl px-5 py-8">
       <h1 className="font-display text-3xl font-extrabold tracking-tight">Profile</h1>
@@ -30,8 +31,21 @@ export default async function Profile() {
             <button className="btn btn-gold">Save</button>
           </div>
         </form>
-        <h2 className="mt-8 font-display text-lg font-bold">IPL 2027 Super Powers</h2>
-        <p className="text-xs text-ink-2">Once each per season, league matches only. Turn one on when you save a team.</p>
+        <h2 className="mt-8 font-display text-lg font-bold">IPL 2027 season</h2>
+        {season && (
+          <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+            <div className="rounded-xl border border-line p-3">
+              <p className="text-xs text-ink-2">League-stage subs left</p>
+              <p className="num text-xl">{season.subs.league.limit - season.subs.league.used}<span className="text-sm text-ink-2"> / {season.subs.league.limit}</span></p>
+            </div>
+            <div className="rounded-xl border border-line p-3">
+              <p className="text-xs text-ink-2">Playoff subs (fresh at Qualifier 1)</p>
+              <p className="num text-xl">{season.subs.playoff.limit - season.subs.playoff.used}<span className="text-sm text-ink-2"> / {season.subs.playoff.limit}</span></p>
+            </div>
+          </div>
+        )}
+        <h3 className="mt-5 font-display font-bold">Boosters</h3>
+        <p className="text-xs text-ink-2">Once each per season, one per match, league or playoffs. Turn one on when you save My Team.</p>
         <ul className="mt-3 grid gap-2">
           {rows.map((r) => {
             const left = Math.max(0, r.allowed - r.used);

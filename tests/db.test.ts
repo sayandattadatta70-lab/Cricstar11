@@ -1,7 +1,7 @@
 // Runs the real migration + seed in an in-memory Postgres (PGlite) with a
 // minimal stand-in for Supabase's auth schema, then attacks the rules and RLS.
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const SUPABASE_STUB = `
@@ -26,20 +26,30 @@ grant select, insert, update, delete on all tables in schema public to authentic
 const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
 const ADMIN = "33333333-3333-3333-3333-333333333333";
+const T = "ipl-2027";
 
 let db: PGlite;
 const ids = new Map<string, string>();
-let matchId = "";
-let lockedMatchId = "";
 
 async function as<T>(uid: string | null, fn: () => Promise<T>): Promise<T> {
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid ?? ""}', false);`);
   try { return await fn(); } finally { await db.exec("reset role;"); }
 }
-const save = (players: string[], c: string, vc: string, m = matchId) =>
-  db.query<{ save_fantasy_team: string }>("select public.save_fantasy_team($1, $2, $3, $4)", [
-    m, players.map((n) => ids.get(n)!), ids.get(c)!, ids.get(vc)!,
-  ]);
+const pid = (n: string) => { const v = ids.get(n); if (!v) throw new Error(`no player ${n}`); return v; };
+const save = (players: string[], c: string, vc: string, booster: string | null = null, twelfth: string | null = null) =>
+  db.query<{ save_season_team: string }>("select public.save_season_team($1, $2, $3, $4, $5, $6)",
+    [T, players.map(pid), pid(c), pid(vc), booster, twelfth ? pid(twelfth) : null]);
+const season = async (uid: string) =>
+  (await as(uid, () => db.query<{ s: Record<string, any> }>("select public.my_season($1) as s", [T]))).rows[0].s;
+const newMatch = async (n: number, inHours: number, t1 = "csk", t2 = "mi", stage = "league") =>
+  (await db.query<{ id: string }>(`insert into public.matches (tournament_id, match_number, team1_id, team2_id, scheduled_start, stage)
+    values ($1, $2, $3, $4, now() + make_interval(hours => $5), $6) returning id`,
+    [T, n, `ipl-2027-${t1}`, `ipl-2027-${t2}`, inHours, stage])).rows[0].id;
+// Simulate time passing: everything saved so far happened an hour ago, and this match has now started.
+const kickOff = async (matchId: string) => {
+  await db.exec(`update public.team_versions set saved_at = saved_at - interval '2 hours'`);
+  await db.query("update public.matches set scheduled_start = now() - interval '1 hour', status = 'live' where id = $1", [matchId]);
+};
 
 const VALID = ["Sanju Samson", "Ruturaj Gaikwad", "Shivam Dube", "Anshul Kamboj", "Noor Ahmad",
   "Rohit Sharma", "Tilak Varma", "Ashwani Kumar", "Will Jacks", "Naman Dhir", "Mitchell Santner"];
@@ -47,26 +57,17 @@ const VALID = ["Sanju Samson", "Ruturaj Gaikwad", "Shivam Dube", "Anshul Kamboj"
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STUB);
-  await db.exec(readFileSync("supabase/migrations/20261214000001_foundation.sql", "utf8"));
-  await db.exec(readFileSync("supabase/migrations/20261215000001_harden_functions.sql", "utf8"));
+  const dir = "supabase/migrations";
+  const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+  for (const f of files.slice(0, 2)) await db.exec(readFileSync(`${dir}/${f}`, "utf8"));
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
-  await db.exec(readFileSync("supabase/migrations/20261215000002_player_photos.sql", "utf8"));
-  await db.exec(readFileSync("supabase/migrations/20261215000003_leagues.sql", "utf8"));
-  await db.exec(readFileSync("supabase/migrations/20261215000004_photo_cutouts.sql", "utf8"));
-  await db.exec(readFileSync("supabase/migrations/20261215000005_more_player_photos.sql", "utf8"));
-  await db.exec(readFileSync("supabase/migrations/20261215000007_super_powers.sql", "utf8"));
+  for (const f of files.slice(2)) await db.exec(readFileSync(`${dir}/${f}`, "utf8"));
   await db.exec(GRANTS);
   await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
     ('${A}', 'a@gmail.com', '{"full_name":"Asha"}'), ('${B}', 'b@gmail.com', '{}'), ('${ADMIN}', 'admin@gmail.com', '{}');
     update public.profiles set is_admin = true where id = '${ADMIN}';`);
   const r = await db.query<{ id: string; full_name: string }>("select id, full_name from public.players");
   r.rows.forEach((x) => ids.set(x.full_name, x.id));
-  const m = await db.query<{ id: string }>(`insert into public.matches (tournament_id, match_number, team1_id, team2_id, scheduled_start)
-    values ('ipl-2027', 1, 'ipl-2027-csk', 'ipl-2027-mi', now() + interval '2 days') returning id`);
-  matchId = m.rows[0].id;
-  const l = await db.query<{ id: string }>(`insert into public.matches (tournament_id, match_number, team1_id, team2_id, scheduled_start)
-    values ('ipl-2027', 2, 'ipl-2027-csk', 'ipl-2027-mi', now() - interval '1 minute') returning id`);
-  lockedMatchId = l.rows[0].id;
 }, 60000);
 
 describe("seed", () => {
@@ -81,63 +82,7 @@ describe("seed", () => {
   });
 });
 
-describe("save_fantasy_team", () => {
-  it("saves a valid XI and lets the owner edit it before lock", async () => {
-    const id = await as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"));
-    expect(id.rows[0].save_fantasy_team).toMatch(/[0-9a-f-]{36}/);
-    const again = await as(A, () => save(VALID, "Tilak Varma", "Rohit Sharma"));
-    expect(again.rows[0].save_fantasy_team).toBe(id.rows[0].save_fantasy_team);
-  });
-  it("rejects a signed-out caller", async () => {
-    await expect(as(null, () => save(VALID, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/sign in/);
-  });
-  it("rejects after the scheduled start", async () => {
-    await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", lockedMatchId))).rejects.toThrow(/locked/);
-  });
-  it("rejects 10 players", async () => {
-    await expect(as(A, () => save(VALID.slice(0, 10), "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/exactly 11/);
-  });
-  it("rejects a fifth overseas player", async () => {
-    const xi = VALID.map((n) => (n === "Naman Dhir" ? "Quinton de Kock" : n)); // 4 overseas, 100.0 credits: ok
-    await as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"));
-    const five = xi.map((n) => (n === "Ruturaj Gaikwad" ? "Dewald Brevis" : n));
-    await expect(as(A, () => save(five, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/overseas/);
-  });
-  it("rejects going over 100 credits", async () => {
-    const xi = VALID.map((n) => (n === "Ashwani Kumar" ? "Jasprit Bumrah" : n)); // 102.5
-    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/credit budget/);
-  });
-  it("rejects fewer than 3 bowlers", async () => {
-    const xi = VALID.map((n) => (n === "Ashwani Kumar" ? "Shardul Thakur" : n)); // AR, not BOWL
-    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/role BOWL/);
-  });
-  it("rejects 7 players from one team", async () => {
-    const xi = VALID.map((n) => (n === "Noor Ahmad" ? "Raghu Sharma" : n)); // MI now 7
-    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/at most 6 players from MI/);
-  });
-  it("rejects a player whose team is not playing", async () => {
-    const xi = VALID.map((n) => (n === "Ashwani Kumar" ? "Rashid Khan" : n));
-    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/not available/);
-  });
-  it("rejects the same captain and vice-captain", async () => {
-    await expect(as(A, () => save(VALID, "Sanju Samson", "Sanju Samson"))).rejects.toThrow(/different/);
-  });
-});
-
 describe("row level security", () => {
-  it("hides one user's team from another", async () => {
-    const mine = await as(A, () => db.query("select * from public.fantasy_teams"));
-    const theirs = await as(B, () => db.query("select * from public.fantasy_teams"));
-    const players = await as(B, () => db.query("select * from public.fantasy_team_players"));
-    expect(mine.rows.length).toBe(1);
-    expect(theirs.rows.length).toBe(0);
-    expect(players.rows.length).toBe(0);
-  });
-  it("blocks direct writes to fantasy teams (must use the validated function)", async () => {
-    await expect(as(B, () => db.query(
-      `insert into public.fantasy_teams (user_id, match_id, captain_id, vice_captain_id, rule_version)
-       values ('${B}', '${matchId}', 'PLR-0001', 'PLR-0002', 1)`))).rejects.toThrow(/row-level security/);
-  });
   it("stops a user editing credits, fixtures or making themselves admin", async () => {
     const upd = await as(B, () => db.query("update public.tournament_players set credits = 4 where player_id = 'PLR-0001'"));
     expect(upd.affectedRows).toBe(0);
@@ -196,15 +141,15 @@ describe("private leagues", () => {
     await expect(as(B, () => db.query("select public.join_league('ZZZZZZ')"))).rejects.toThrow(/No league/);
     await expect(as(null, () => db.query("select public.create_league('ipl-2027', 'Ghosts')"))).rejects.toThrow(/Sign in/);
   });
-  it("ranks members by points, and members cannot change points", async () => {
-    await db.exec(`update public.fantasy_teams set total_points = 87.5 where user_id = '${A}'`);
-    await db.exec(`update public.matches set status = 'completed' where id = '${matchId}'`);
-    const s = await as(B, () => db.query<{ user_id: string; total_points: string; rank: string; matches_played: string }>(
+  it("ranks members by points, and members cannot write points", async () => {
+    const m = await newMatch(90, 5000, "rcb", "kkr");
+    await db.query("insert into public.match_points (user_id, match_id, points) values ($1, $2, 87.5)", [A, m]);
+    const s = await as(B, () => db.query<{ user_id: string; total_points: string; rank: string }>(
       "select * from public.league_standings($1)", [leagueId]));
     expect(s.rows.map((r) => [r.user_id, Number(r.total_points), Number(r.rank)])).toEqual([[A, 87.5, 1], [B, 0, 2]]);
-    await as(A, () => db.query(`update public.fantasy_teams set total_points = 999 where user_id = '${A}'`));
-    const t = await db.query<{ total_points: string }>(`select total_points from public.fantasy_teams where user_id = '${A}'`);
-    expect(Number(t.rows[0].total_points)).toBe(87.5);
+    await expect(as(A, () => db.query("insert into public.match_points (user_id, match_id, points) values ($1, $2, 999)", [B, m]))).rejects.toThrow();
+    await db.query("delete from public.match_points");
+    await db.query("delete from public.matches where id = $1", [m]);
   });
   it("lets a member leave, but not the owner", async () => {
     await as(A, () => db.query("delete from public.league_members where league_id = $1 and user_id = $2", [leagueId, A]));
@@ -215,58 +160,150 @@ describe("private leagues", () => {
 });
 
 
-describe("super powers and the secret 12TH MAN", () => {
-  const newMatch = async (n: number, stage = "league") => (await db.query<{ id: string }>(
-    `insert into public.matches (tournament_id, match_number, team1_id, team2_id, scheduled_start, stage)
-     values ('ipl-2027', $1, 'ipl-2027-csk', 'ipl-2027-mi', now() + interval '3 days', $2) returning id`, [n, stage])).rows[0].id;
-  const savePower = (m: string, power: string | null, twelfth: string | null = null) =>
-    db.query("select public.save_fantasy_team($1, $2, $3, $4, $5, $6)",
-      [m, VALID.map((n) => ids.get(n)!), ids.get("Sanju Samson")!, ids.get("Rohit Sharma")!, power, twelfth]);
-  const TWELFTH = "Jasprit Bumrah";
-  let m1 = "", m2 = "", playoff = "";
+
+describe("season-long team: squad rules", () => {
+  beforeAll(async () => { await db.exec("delete from public.matches"); });
+  it("saves before any fixture exists, for free, with no booster", async () => {
+    await as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"));
+    const s = await season(A);
+    expect(s.phase).toBe("pre");
+    expect(s.current.player_ids).toHaveLength(11);
+    await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "foreign_2x"))).rejects.toThrow(/fixtures/);
+  });
+  it("rejects a signed-out caller", async () => {
+    await expect(as(null, () => save(VALID, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/sign in/);
+  });
+  it("rejects 10 players", async () => {
+    await expect(as(A, () => save(VALID.slice(0, 10), "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/exactly 11/);
+  });
+  it("rejects a fifth overseas player", async () => {
+    const xi = VALID.map((n) => (n === "Naman Dhir" ? "Quinton de Kock" : n)).map((n) => (n === "Ruturaj Gaikwad" ? "Dewald Brevis" : n));
+    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/overseas/);
+  });
+  it("rejects going over 100 credits", async () => {
+    const xi = VALID.map((n) => (n === "Ashwani Kumar" ? "Jasprit Bumrah" : n));
+    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/credit budget/);
+  });
+  it("rejects fewer than 3 bowlers", async () => {
+    const xi = VALID.map((n) => (n === "Ashwani Kumar" ? "Shardul Thakur" : n));
+    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/role BOWL/);
+  });
+  it("rejects 7 players from one team", async () => {
+    const xi = VALID.map((n) => (n === "Noor Ahmad" ? "Raghu Sharma" : n));
+    await expect(as(A, () => save(xi, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/at most 6 players from MI/);
+  });
+  it("allows players from any team, not just the next match", async () => {
+    await as(A, () => save(VALID.map((n) => (n === "Ashwani Kumar" ? "Auqib Dar" : n)), "Sanju Samson", "Rohit Sharma"));
+  });
+  it("rejects the same captain and vice-captain", async () => {
+    await expect(as(A, () => save(VALID, "Sanju Samson", "Sanju Samson"))).rejects.toThrow(/different/);
+  });
+  it("keeps each team private and writable only through the function", async () => {
+    expect((await as(B, () => db.query("select * from public.team_versions"))).rows).toHaveLength(0);
+    await expect(as(B, () => db.query(`insert into public.team_versions (user_id, tournament_id, window_key, phase, player_ids,
+      captain_id, vice_captain_id, rule_version) values ('${B}', 'ipl-2027', 'x', 'league', '{}', 'PLR-0001', 'PLR-0002', 3)`)))
+      .rejects.toThrow(/row-level security/);
+  });
+});
+
+describe("season-long team: substitutions and boosters", () => {
+  let m1 = "", m2 = "", m3 = "", p1 = "";
+  const swap = (from: string, to: string, xi = VALID) => xi.map((n) => (n === from ? to : n));
 
   beforeAll(async () => {
-    m1 = await newMatch(10); m2 = await newMatch(11); playoff = await newMatch(71, "qualifier_1");
+    await db.exec("delete from public.matches; delete from public.team_versions;");
+    m1 = await newMatch(1, 24); m2 = await newMatch(2, 48, "csk", "mi");
+    m3 = await newMatch(3, 72, "rcb", "kkr"); p1 = await newMatch(71, 96, "csk", "rcb", "qualifier_1");
   });
 
-  it("uses a power once a season, and refuses it a second time", async () => {
-    await as(A, () => savePower(m1, "foreign_2x"));
-    await expect(as(A, () => savePower(m2, "foreign_2x"))).rejects.toThrow(/already used/);
-    await as(A, () => savePower(m2, "indian_2x"));
-    const r = await as(A, () => db.query<{ power: string; used: number }>("select power, used from public.my_powers('ipl-2027') order by power"));
-    expect(r.rows).toEqual([{ power: "foreign_2x", used: 1 }, { power: "indian_2x", used: 1 }, { power: "twelfth_man", used: 0 }]);
+  it("is unlimited before Match 1", async () => {
+    await as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"));
+    await as(A, () => save(swap("Tilak Varma", "Prithvi Shaw", swap("Ashwani Kumar", "Auqib Dar")), "Sanju Samson", "Rohit Sharma"));
+    await as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"));
+    const s = await season(A);
+    expect(s.subs.league).toEqual({ limit: 120, used: 0 });
+    expect(s.next_match.id).toBe(m1);
   });
-  it("gives a power back when the match is abandoned", async () => {
-    await db.exec(`update public.matches set status = 'abandoned' where id = '${m1}'`);
-    await as(A, () => savePower(m2, "foreign_2x"));
+
+  it("counts only the net change at each deadline", async () => {
+    await kickOff(m1);
+    await as(A, () => save(swap("Ashwani Kumar", "Auqib Dar"), "Sanju Samson", "Rohit Sharma"));
+    await as(A, () => save(swap("Naman Dhir", "Madhav Tiwari", swap("Ashwani Kumar", "Auqib Dar")), "Sanju Samson", "Rohit Sharma"));
+    let r = await as(A, () => db.query<{ subs_used: number }>("select subs_used from public.team_versions where window_key = $1", [m2]));
+    expect(r.rows[0].subs_used).toBe(2);
+    await as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"));            // back to the locked team: free
+    r = await as(A, () => db.query<{ subs_used: number }>("select subs_used from public.team_versions where window_key = $1", [m2]));
+    expect(r.rows[0].subs_used).toBe(0);
+    expect((await season(A)).baseline).toHaveLength(11);
   });
-  it("blocks powers in the playoffs", async () => {
-    await expect(as(B, () => savePower(playoff, "twelfth_man", ids.get(TWELFTH)!))).rejects.toThrow(/league matches/);
+
+  it("uses a booster for one match only, and never twice", async () => {
+    await as(A, () => save(swap("Ashwani Kumar", "Auqib Dar"), "Sanju Samson", "Rohit Sharma", "foreign_2x"));
+    expect((await season(A)).current.booster).toBe("foreign_2x");
+    await db.exec(`update public.team_versions set subs_used = 119 where window_key = '${m2}'`);
+    await kickOff(m2);
+    const s = await season(A);
+    expect(s.current.booster).toBeNull();                                        // doesn't carry to the next match
+    expect(s.boosters.find((b: { key: string }) => b.key === "foreign_2x").used).toBe(1);
+    await expect(as(A, () => save(swap("Ashwani Kumar", "Auqib Dar"), "Sanju Samson", "Rohit Sharma", "foreign_2x"))).rejects.toThrow(/already used/);
   });
-  it("needs a 12TH MAN outside the XI, only with the power on", async () => {
-    await expect(as(B, () => savePower(m2, "twelfth_man"))).rejects.toThrow(/Choose your 12TH MAN/);
-    await expect(as(B, () => savePower(m2, "twelfth_man", ids.get("Rohit Sharma")!))).rejects.toThrow(/outside your XI/);
-    await expect(as(B, () => savePower(m2, null, ids.get(TWELFTH)!))).rejects.toThrow(/Turn on/);
-    await as(B, () => savePower(m2, "twelfth_man", ids.get(TWELFTH)!));
+
+  it("stops at 120 league substitutions", async () => {
+    const base = swap("Ashwani Kumar", "Auqib Dar");
+    await expect(as(A, () => save(swap("Tilak Varma", "Prithvi Shaw", swap("Naman Dhir", "Madhav Tiwari", base)), "Sanju Samson", "Rohit Sharma")))
+      .rejects.toThrow(/needs 2, you have 1 left/);
+    await as(A, () => save(swap("Tilak Varma", "Prithvi Shaw", base), "Sanju Samson", "Rohit Sharma"));
   });
-  it("hides the 12TH MAN from other players, admins and the audit log", async () => {
-    const own = await as(B, () => db.query("select * from public.fantasy_team_twelfth_man"));
-    expect(own.rows).toHaveLength(1);
-    expect((await as(A, () => db.query("select * from public.fantasy_team_twelfth_man"))).rows).toHaveLength(0);
-    expect((await as(ADMIN, () => db.query("select * from public.fantasy_team_twelfth_man"))).rows).toHaveLength(0);
-    const audit = await as(ADMIN, () => db.query<{ details: unknown }>("select details from public.audit_logs where action = 'save_team'"));
-    expect(JSON.stringify(audit.rows)).not.toContain(ids.get(TWELFTH)!);
-    expect(JSON.stringify(audit.rows)).not.toContain("twelfth_man");
-    await expect(as(B, () => db.query(`insert into public.fantasy_team_twelfth_man values ((select id from public.fantasy_teams limit 1), 'PLR-0001')`))).rejects.toThrow();
+
+  it("gives late joiners the full allowance", async () => {
+    await as(B, () => save(VALID, "Sanju Samson", "Rohit Sharma"));
+    const s = await season(B);
+    expect(s.subs.league).toEqual({ limit: 120, used: 0 });
+    const r = await as(B, () => db.query<{ subs_used: number }>("select subs_used from public.team_versions"));
+    expect(r.rows[0].subs_used).toBe(0);
   });
+
+  it("checks the 12TH MAN: outside the XI and playing in the next match", async () => {
+    await expect(as(B, () => save(VALID, "Sanju Samson", "Rohit Sharma", "twelfth_man", "Rohit Sharma"))).rejects.toThrow(/outside your XI/);
+    await expect(as(B, () => save(VALID, "Sanju Samson", "Rohit Sharma", "twelfth_man", "Jasprit Bumrah"))).rejects.toThrow(/next match/);
+    await expect(as(B, () => save(VALID, "Sanju Samson", "Rohit Sharma", null, "Virat Kohli"))).rejects.toThrow(/Turn on/);
+    await as(B, () => save(VALID, "Sanju Samson", "Rohit Sharma", "twelfth_man", "Virat Kohli"));
+  });
+
+  it("hides the 12TH MAN from everyone else, admins and the audit log included", async () => {
+    expect((await as(B, () => db.query("select * from public.team_version_twelfth_man"))).rows).toHaveLength(1);
+    expect((await as(A, () => db.query("select * from public.team_version_twelfth_man"))).rows).toHaveLength(0);
+    expect((await as(ADMIN, () => db.query("select * from public.team_version_twelfth_man"))).rows).toHaveLength(0);
+    expect((await as(ADMIN, () => db.query("select * from public.team_versions"))).rows).toHaveLength(0);
+    const audit = JSON.stringify((await as(ADMIN, () => db.query("select details from public.audit_logs where action = 'save_team'"))).rows);
+    expect(audit).not.toContain(pid("Virat Kohli"));
+    expect(audit).not.toContain("twelfth_man");
+  });
+
   it("reveals the 12TH MAN to league-mates only after the match is completed", async () => {
     const lid = (await as(A, () => db.query<{ create_league: string }>("select public.create_league('ipl-2027', 'Reveal League')"))).rows[0].create_league;
     const code = (await as(A, () => db.query<{ invite_code: string }>("select invite_code from public.leagues where id = $1", [lid]))).rows[0].invite_code;
     await as(B, () => db.query("select public.join_league($1)", [code]));
-    expect((await as(A, () => db.query("select * from public.twelfth_man_reveals($1)", [m2]))).rows).toHaveLength(0);
-    await db.exec(`update public.matches set status = 'completed' where id = '${m2}'`);
-    const r = await as(A, () => db.query<{ user_id: string; player_name: string }>("select * from public.twelfth_man_reveals($1)", [m2]));
-    expect(r.rows.map((x) => [x.user_id, x.player_name])).toEqual([[B, TWELFTH]]);
-    expect((await as(ADMIN, () => db.query("select * from public.twelfth_man_reveals($1)", [m2]))).rows).toHaveLength(0);
+    await kickOff(m3);
+    expect((await as(A, () => db.query("select * from public.twelfth_man_reveals($1)", [m3]))).rows).toHaveLength(0);
+    await db.query("update public.matches set status = 'completed' where id = $1", [m3]);
+    const r = await as(A, () => db.query<{ user_id: string; player_name: string }>("select * from public.twelfth_man_reveals($1)", [m3]));
+    expect(r.rows.map((x) => [x.user_id, x.player_name])).toEqual([[B, "Virat Kohli"]]);
+  });
+
+  it("resets to 10 for the playoffs, allows boosters there, and refunds nothing for an abandoned match", async () => {
+    await db.query("update public.matches set status = 'abandoned' where id = $1", [m2]);
+    const s = await season(A);
+    expect(s.phase).toBe("playoff");
+    expect(s.subs.playoff).toEqual({ limit: 10, used: 0 });
+    expect(s.subs.league.used).toBe(120);
+    expect(s.boosters.find((b: { key: string }) => b.key === "foreign_2x").used).toBe(1);
+    await as(A, () => save(swap("Tilak Varma", "Prithvi Shaw", swap("Naman Dhir", "Madhav Tiwari", swap("Ashwani Kumar", "Auqib Dar"))),
+      "Sanju Samson", "Rohit Sharma", "indian_2x"));
+  });
+
+  it("closes the team once every match has started", async () => {
+    await kickOff(p1);
+    await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/no more matches/);
   });
 });

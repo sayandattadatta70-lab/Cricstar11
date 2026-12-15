@@ -28,8 +28,8 @@ export default function FixtureCard({ match, hasTeam }: { match: Match; hasTeam?
       </div>
       <div className="flex items-center justify-between gap-3 sm:justify-end">
         <span className={`chip ${locked ? "" : "!border-cyan/40 !text-cyan"}`}>{label}</span>
-        <Link href={`/match/${match.id}`} className={`btn ${locked ? "btn-ghost" : "btn-gold"} text-sm`}>
-          {locked ? (hasTeam ? "View team" : "View") : hasTeam ? "Edit team" : "Create team"}
+        <Link href={`/match/${match.id}`} className="btn btn-ghost text-sm">
+          {locked ? "View" : "Match details"}
         </Link>
       </div>
     </div>

@@ -95,3 +95,12 @@ Claude's defaults (in rule version 2, changeable): one power per match; abandone
 12TH MAN stored in `fantasy_team_twelfth_man` (owner-only RLS, no admin access, never in the audit log),
 revealed to league-mates by `twelfth_man_reveals` only after the match is marked completed.
 Admin sets each fixture's stage (League / Qualifier 1 / Eliminator / Qualifier 2 / Final). Tests: 45 passing.
+
+## Season-long format (live, 15 Dec) — replaces per-match teams
+One team for the whole season (`/team`); only players in that day's match score. Subs: unlimited before Match 1,
+120 for the league stage, then 10 for the playoffs (no carry-over), net change counted at each match deadline.
+Late joiners get the full allowance. Boosters: Foreign 2X, Indian 2X, 12TH MAN (once each, one per match, league
+and playoffs, no refund if abandoned). Max 6 per real team. Rule version 3. Tables: `team_versions` (one row per
+deadline window; the team for a match = last version saved before its start), `team_version_twelfth_man`,
+`match_points` (scoring engine). Booster list to be finalised with the owner (ideas: Double Power, Triple Captain,
+WK/Bowler/Batter 2X, Overseas 2X, Wild Card, Free Hit, 12TH MAN). Tests: 47 passing.

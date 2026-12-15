@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const ROUTES: [RegExp, string][] = [
   [/^\/login/, "stadium"],
   [/^\/match\//, "stumps"],
+  [/^\/team/, "stumps"],
   [/^\/tournaments\/[^/]+\/squads/, "pads"],
   [/^\/tournaments\/[^/]+/, "aerial"],
   [/^\/tournaments/, "trophy"],

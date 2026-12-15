@@ -8,8 +8,10 @@ export default async function Home() {
   const { supabase, profile, user } = await getSessionUser();
   const leagues = user ? await myLeagues(supabase, user.id) : [];
   const upcoming = await listMatches(supabase, "ipl-2027", { upcomingOnly: true, limit: 3 });
-  const { data: teams } = await supabase.from("fantasy_teams").select("match_id");
-  const mine = new Set((teams ?? []).map((t) => t.match_id as string));
+  const { data: ms } = await supabase.rpc("my_season", { p_tournament_id: "ipl-2027" });
+  const season = ms as { phase: string; current: unknown; subs: Record<string, { limit: number; used: number }> } | null;
+  const hasTeam = !!season?.current;
+  const subs = season && season.phase !== "pre" ? season.subs[season.phase] : null;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
@@ -21,9 +23,16 @@ export default async function Home() {
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-extrabold">Indian Premier League 2027</h2>
-            <p className="mt-1 text-sm text-ink-2">Squads open after the auction. Fixtures appear here as soon as they&apos;re added.</p>
+            <p className="mt-1 text-sm text-ink-2">
+              {hasTeam
+                ? subs ? `Your season team is set · ${subs.limit - subs.used} of ${subs.limit} substitutions left.` : "Your season team is set. Changes are free until Match 1."
+                : "Build one team for the whole season. Changes are free until Match 1, then you get 120 substitutions."}
+            </p>
           </div>
-          <Link href="/tournaments/ipl-2027" className="btn btn-gold">View fixtures</Link>
+          <div className="flex gap-2">
+            <Link href="/tournaments/ipl-2027" className="btn btn-ghost">Fixtures</Link>
+            <Link href="/team" className="btn btn-gold">{hasTeam ? "My Team" : "Build my team"}</Link>
+          </div>
         </div>
       </section>
 
@@ -51,7 +60,7 @@ export default async function Home() {
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Upcoming matches</h2>
-          <span className="text-xs text-ink-2">{mine.size} team{mine.size === 1 ? "" : "s"} saved</span>
+          <Link href="/tournaments" className="text-xs text-ink-2 hover:text-ink">All tournaments →</Link>
         </div>
         {upcoming.length === 0 ? (
           <div className="card p-6 text-sm text-ink-2">
@@ -59,7 +68,7 @@ export default async function Home() {
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {upcoming.map((m) => <FixtureCard key={m.id} match={m} hasTeam={mine.has(m.id)} />)}
+            {upcoming.map((m) => <FixtureCard key={m.id} match={m}  />)}
           </div>
         )}
       </section>

@@ -1,6 +1,6 @@
 // CRICSTAR 11 squad rules.
 // This module gives instant feedback in the browser. The database function
-// save_fantasy_team() enforces the same rules again on the server, so the
+// save_season_team() enforces the same rules again on the server, so the
 // browser can never be trusted on its own.
 
 export type Role = "WK" | "BAT" | "AR" | "BOWL";
