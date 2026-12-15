@@ -5,7 +5,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-5">
       {/* Floodlight atmosphere */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60">
         <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-cyan/10 blur-3xl" />
         <div className="absolute bottom-[-200px] left-1/2 h-[420px] w-[1200px] -translate-x-1/2 rounded-[50%] border-t border-win/20 bg-gradient-to-b from-win/10 to-transparent" />
       </div>
