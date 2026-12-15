@@ -7,9 +7,9 @@ export default function TournamentCard({ t, compact = false }: { t: Tournament; 
   const body = (
     <div className={`tcard relative overflow-hidden rounded-2xl border border-white/10 ${compact ? "h-40" : "h-48"} ${playable ? "" : "saturate-[.6]"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/bg/${art}-sm.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+      <img src={`/hero/${art}-sm.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
       <div className={`absolute inset-0 bg-gradient-to-tr ${T_TINT[t.id] ?? "from-[#040916]/40"} to-transparent`} />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#040916]/95 via-[#040916]/40 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#040916]/90 via-[#040916]/15 to-transparent" />
       <div className="relative flex h-full flex-col justify-between p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="chip !bg-black/40">{t.format}{t.season && t.season !== "TBA" ? ` · ${t.season}` : ""}</span>
