@@ -47,7 +47,9 @@ export default async function FrontPage({ searchParams }: { searchParams: Promis
       <section id="top" className="relative flex min-h-[86vh] items-end">
         <HeroBackdrop shots={["celebration", "trophy-gold", "rain", "ball", "fireworks", "stadium", "aerial"]} />
         <div className="absolute inset-0 opacity-70 [mask-image:linear-gradient(180deg,transparent,#000_30%,#000_70%,transparent)]"><LightRibbons /></div>
-        <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-28 md:pb-24">
+        {/* Soft shade behind the words so they read over any photo */}
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t from-[#03060f]/95 via-[#03060f]/60 to-transparent md:bg-[radial-gradient(70%_80%_at_15%_85%,rgba(3,6,15,.85),transparent_70%)]" />
+        <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-28 md:pb-24 [text-shadow:0_2px_18px_rgba(0,0,0,.55)]">
           <p className="mono lp-in inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1 text-[11px] text-ink-2" style={{ animationDelay: ".05s" }}>
             <span className="dot" /> season-long fantasy cricket · free with friends
           </p>
