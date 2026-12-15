@@ -125,9 +125,9 @@ function PointsTableView({ t, format }: { t: PointsTable; format: string }) {
         <Row k="Run out, direct hit" v={t.fielding.runOutDirect} />
         <Row k="Run out, shared (each)" v={t.fielding.runOutShared} />
       </PointsBlock>
-      <PointsBlock title={`Strike rate · ${t.batting.srMinBalls ? `min ${t.batting.srMinBalls} balls` : "from the first ball"} · not bowlers`}>{bands(t.batting.strikeRate)}</PointsBlock>
+      <PointsBlock title={`Strike rate · ${t.batting.srMinBalls ? `min ${t.batting.srMinBalls} balls` : "from the first ball"} · ${t.batting.srForBowlers ? "every player" : "not bowlers"}`}>{bands(t.batting.strikeRate)}</PointsBlock>
       <PointsBlock title={`Economy (runs/over) · ${t.bowling.ecoMinOvers ? `min ${t.bowling.ecoMinOvers} overs` : "from the first over"}`}>{bands(t.bowling.economy)}</PointsBlock>
-      <p className="text-xs text-muted sm:col-span-2">{format}: only the highest run milestone and the highest wicket haul count (a century earns +{t.batting.milestones.find((m) => m.at === 100)?.pts}, not every milestone on the way). Strike rates and economies between the listed bands score 0.</p>
+      <p className="text-xs text-muted sm:col-span-2">{format}: a duck scores the duck penalty only (no strike-rate points for that innings). Only the highest run milestone and the highest wicket haul count (a century earns +{t.batting.milestones.find((m) => m.at === 100)?.pts}, not every milestone on the way). Strike rates and economies between the listed bands score 0.</p>
     </div>
   );
 }
@@ -231,7 +231,7 @@ export default function Rules() {
         <ul className="!mt-4 list-disc space-y-1 pl-5">
           <li>Points follow the official final scorecard. Overthrow runs go to the batter; an overthrow boundary earns no boundary bonus.</li>
           <li>A run out by one fielder alone is a direct hit; otherwise the last two fielders to touch the ball get the shared points.</li>
-          <li>Super Over: only players in your team (and your 12TH MAN) score; there are no new substitutions.</li>
+          <li><b className="text-ink">Super Over: nothing counts.</b> Only points from the normal match are scored; runs, wickets and catches in a Super Over earn no points for anyone.</li>
           <li>Impact Players score for whatever they actually do; nobody is swapped automatically.</li>
           <li>Abandoned with no result: no points for anyone in that match.</li>
         </ul>
@@ -240,7 +240,9 @@ export default function Rules() {
       <Section id="locks" title="🔒 Deadlines & privacy">
         <ul className="list-disc space-y-1 pl-5">
           <li>Your team locks at each match&apos;s <b className="text-ink">scheduled start time</b> (IST). Changes after that count for the following match.</li>
-          <li>Before a match locks, nobody can see your team. After it locks, everyone in your leagues can see each other&apos;s teams, boosters and who picked which players.</li>
+          <li><b className="text-ink">Before a match starts, nobody can see your team or any change you make</b>, not even admins.</li>
+          <li>Once it starts, everyone in your leagues sees the team you locked for that match (never changes you make afterwards for later matches), your booster, and who picked which players.</li>
+          <li>During and after a match, tap any player to see how many people in your private league picked him and who made him captain or vice-captain.</li>
           <li>The 12TH MAN is the exception: hidden until the match is completed.</li>
         </ul>
       </Section>

@@ -313,6 +313,9 @@ describe("season-long team: substitutions and boosters", () => {
     const b = (r.rows as { user_id: string; booster: string | null; twelfth_man_id: string | null }[]).find((x) => x.user_id === B)!;
     expect(b.booster).toBe("twelfth_man");
     expect(b.twelfth_man_id).toBe(pid("Virat Kohli"));
+    // Each team says which of A's leagues it shares with A, for per-league picks.
+    const lid = (await as(A, () => db.query<{ id: string }>("select l.id from public.leagues l where l.name = 'Reveal League'"))).rows[0].id;
+    expect((r.rows as unknown as { league_ids: string[] }[]).every((x) => x.league_ids.includes(lid))).toBe(true);
     // Put M3 back to live: the 12TH MAN disappears for A but not for B.
     await db.query("update public.matches set status = 'live' where id = $1", [m3]);
     r = await as(A, () => db.query("select * from public.match_teams($1)", [m3]));

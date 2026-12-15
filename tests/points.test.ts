@@ -12,9 +12,16 @@ describe("fantasy points · T20 (owner's numbers)", () => {
   it("century: +30 and strike-rate band", () => {
     expect(basePoints({ role: "BAT", runs: 100, balls: 60 }, "T20")).toBe(100 + 30 + 14); // SR 166.67
   });
-  it("a duck is -20 for every player, plus the strike-rate penalty for non-bowlers", () => {
-    expect(basePoints({ role: "BAT", runs: 0, balls: 3, out: true }, "T20")).toBe(-20 - 16);
-    expect(basePoints({ role: "BOWL", runs: 0, balls: 3, out: true }, "T20")).toBe(-20);
+  it("a duck is -20 for every player and nothing more", () => {
+    expect(basePoints({ role: "BAT", runs: 0, balls: 3, out: true }, "T20")).toBe(-20);
+    expect(basePoints({ role: "BOWL", runs: 0, balls: 1, out: true }, "T20")).toBe(-20);
+  });
+  it("bowlers are scored on strike rate in T20", () => {
+    expect(basePoints({ role: "BOWL", runs: 12, balls: 6 }, "T20")).toBe(12 + 16);  // SR 200
+    expect(basePoints({ role: "BOWL", runs: 2, balls: 6 }, "T20")).toBe(2 - 16);    // SR 33
+  });
+  it("not out on 0 is not a duck, so strike rate applies", () => {
+    expect(basePoints({ role: "BAT", runs: 0, balls: 2, out: false }, "T20")).toBe(-16);
   });
   it("strike rate counts from the first ball", () => {
     expect(basePoints({ role: "BAT", runs: 2, balls: 1 }, "T20")).toBe(2 + 16);   // SR 200

@@ -14,7 +14,8 @@ export interface PointsTable {
     run: number; four: number; six: number;
     milestones: { at: number; pts: number }[];       // only the highest one reached counts
     duck: number; duckForBowlers: boolean;            // whether bowlers also lose points for a duck
-    srMinBalls: number; strikeRate: Band[];           // not for bowlers; 0 = any number of balls
+    srMinBalls: number; strikeRate: Band[];           // 0 = any number of balls
+    srForBowlers: boolean;                            // whether bowlers are scored on strike rate too
   };
   bowling: {
     dotBallsPerPoint: number; wicket: number; lbwBowled: number;
@@ -34,7 +35,7 @@ export const POINTS: Record<Format, PointsTable> = {
       run: 1, four: 4, six: 6,
       milestones: [{ at: 25, pts: 4 }, { at: 50, pts: 15 }, { at: 75, pts: 20 }, { at: 100, pts: 30 }],
       duck: -20, duckForBowlers: true,
-      srMinBalls: 0,
+      srMinBalls: 0, srForBowlers: true,
       strikeRate: [
         { label: "Above 170", min: 170.01, pts: 16 },
         { label: "150.01 – 170", min: 150.01, max: 170, pts: 14 },
@@ -67,7 +68,7 @@ export const POINTS: Record<Format, PointsTable> = {
       run: 1, four: 4, six: 6,
       milestones: [{ at: 25, pts: 4 }, { at: 50, pts: 8 }, { at: 75, pts: 12 }, { at: 100, pts: 16 }, { at: 125, pts: 20 }, { at: 150, pts: 24 }],
       duck: -3, duckForBowlers: false,
-      srMinBalls: 20,
+      srMinBalls: 20, srForBowlers: false,
       strikeRate: [
         { label: "Above 140", min: 140.01, pts: 6 },
         { label: "120.01 – 140", min: 120.01, max: 140, pts: 4 },
@@ -113,6 +114,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /**
  * Base fantasy points for one player in one match, before captain/vice-captain and boosters.
+ * Counts the normal match only: the scoring feed must leave Super Over deliveries out of MatchStats.
  * Excludes the winning-team bonus, which is added once per player outside multipliers.
  */
 export function basePoints(s: MatchStats, format: Format): number {
@@ -126,8 +128,10 @@ export function basePoints(s: MatchStats, format: Format): number {
   const runs = s.runs ?? 0, balls = s.balls ?? 0;
   p += runs * t.batting.run + (s.fours ?? 0) * t.batting.four + (s.sixes ?? 0) * t.batting.six;
   p += top(runs, t.batting.milestones);
-  if (s.out && runs === 0 && (s.role !== "BOWL" || t.batting.duckForBowlers)) p += t.batting.duck;
-  if (s.role !== "BOWL" && balls > 0 && balls >= t.batting.srMinBalls) {
+  const duck = !!s.out && runs === 0;
+  if (duck && (s.role !== "BOWL" || t.batting.duckForBowlers)) p += t.batting.duck;
+  // A duck costs the duck penalty only: no strike-rate penalty on top.
+  if (!duck && (s.role !== "BOWL" || t.batting.srForBowlers) && balls > 0 && balls >= t.batting.srMinBalls) {
     const sr = r2((runs / balls) * 100);
     p += t.batting.strikeRate.find((b) => inBand(sr, b))?.pts ?? 0;
   }
