@@ -61,6 +61,9 @@ export default async function Profile() {
             );
           })}
         </ul>
+        <a href="/about" className="mt-8 block rounded-xl border border-line p-3 text-sm text-ink-2 hover:text-ink">
+          About CRICSTAR 11 · created by Sayan Datta →
+        </a>
         <form action="/auth/signout" method="post" className="mt-8">
           <button className="btn btn-ghost w-full">Sign out</button>
         </form>
