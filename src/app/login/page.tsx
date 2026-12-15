@@ -87,7 +87,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 <span className="mono text-[10px] text-ink-2">next match only</span>
               </div>
             </div>
-            <div className="lp-float absolute -bottom-6 -left-4 hidden rounded-2xl border border-white/10 bg-[#0a1226]/90 px-4 py-3 shadow-2xl backdrop-blur sm:block">
+            <div className="lp-float absolute -right-3 -top-7 hidden rounded-2xl border border-white/10 bg-[#0a1226]/90 px-4 py-3 shadow-2xl backdrop-blur sm:block">
               <p className="mono text-[10px] text-muted">league rank</p>
               <p className="text-2xl font-semibold">#2 <span className="text-sm text-win">▲3</span></p>
             </div>

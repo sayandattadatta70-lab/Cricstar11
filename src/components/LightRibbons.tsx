@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 // Soft flowing ribbons of light (cyan and gold) drifting behind the hero.
 // Each ribbon is a bundle of thin strands following layered sine waves, drawn additively.
 const RIBBONS = [
-  { y: .58, amp: 90, f: .0042, s: .22, ph: 0, spread: 70, color: "45,226,255", alpha: .10 },
-  { y: .48, amp: 70, f: .0031, s: -.16, ph: 2, spread: 55, color: "253,194,55", alpha: .085 },
-  { y: .70, amp: 60, f: .0055, s: .12, ph: 4, spread: 45, color: "130,170,255", alpha: .06 },
+  { y: .58, amp: 90, f: .0042, s: .22, ph: 0, spread: 70, color: "45,226,255", alpha: .16 },
+  { y: .48, amp: 70, f: .0031, s: -.16, ph: 2, spread: 55, color: "253,194,55", alpha: .13 },
+  { y: .70, amp: 60, f: .0055, s: .12, ph: 4, spread: 45, color: "130,170,255", alpha: .09 },
 ];
 
 export default function LightRibbons({ className = "" }: { className?: string }) {
@@ -48,7 +48,7 @@ export default function LightRibbons({ className = "" }: { className?: string })
           const y = h * r.y + r.amp * Math.sin(x * r.f + t * r.s + r.ph) + r.amp * .45 * Math.sin(x * r.f * 2.3 - t * r.s * 1.7 + r.ph * 1.3);
           if (x === -40) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = `rgba(${r.color},.035)`; ctx.lineWidth = r.spread * 1.4; ctx.stroke();
+        ctx.strokeStyle = `rgba(${r.color},.05)`; ctx.lineWidth = r.spread * 1.4; ctx.stroke();
       }
       ctx.globalCompositeOperation = "source-over";
     };

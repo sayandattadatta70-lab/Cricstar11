@@ -277,7 +277,7 @@ body {
 /* ------------------------------------------------------------ landing (editorial style) */
 .lp { font-family: var(--font-sans); }
 .serif-i { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; }
-.mono { font-family: "JetBrains Mono Variable", ui-monospace, monospace; letter-spacing: -.01em; text-transform: lowercase; }
+.mono { font-family: "JetBrains Mono Variable", ui-monospace, monospace; letter-spacing: -.01em; }
 .dot { width: .4rem; height: .4rem; border-radius: 999px; background: #34d399; box-shadow: 0 0 10px #34d399; display: inline-block; }
 .lp-panel {
   border-radius: 1.25rem; border: 1px solid rgba(255,255,255,.08);
