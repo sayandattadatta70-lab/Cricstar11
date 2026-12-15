@@ -104,3 +104,8 @@ and playoffs, no refund if abandoned). Max 6 per real team. Rule version 3. Tabl
 deadline window; the team for a match = last version saved before its start), `team_version_twelfth_man`,
 `match_points` (scoring engine). Booster list to be finalised with the owner (ideas: Double Power, Triple Captain,
 WK/Bowler/Batter 2X, Overseas 2X, Wild Card, Free Hit, 12TH MAN). Tests: 47 passing.
+- About page (`/about`, public): "Created by Sayan Datta"; linked from the sidebar, Profile and login.
+- Photo search round 3: other-language Wikipedias (613 pages via Wikidata sitelinks), Openverse (Commons + Flickr),
+  direct Commons file names. +2 (Sai Kishore, Saurabh Dubey) → 73 photos. Rejected: 5 files deleted from Commons
+  (Brevis, Noor Ahmad, Stubbs, Omarzai, Abhishek Sharma), Riyan Parag (unlicensed franchise promo), Livingstone/
+  Harshal Patel (distant, Harshal non-commercial), Tom Banton (doubtful stock), same-name people.
