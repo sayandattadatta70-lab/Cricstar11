@@ -29,6 +29,14 @@ const BURSTS = [
 ];
 
 function drawStatic(ctx: CanvasRenderingContext2D) {
+  // Night sky with a few stars.
+  const sky = ctx.createLinearGradient(0, 0, 0, 260);
+  sky.addColorStop(0, "#020611"); sky.addColorStop(1, "#0a1838");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${.25 + rnd(i + 5000) * .5})`;
+    ctx.fillRect(rnd(i + 3000) * W, rnd(i + 4000) * 120, 1.2, 1.2);
+  }
   // Stands: a dark bowl with tiers and a crowd.
   const stand = ctx.createLinearGradient(0, 80, 0, 260);
   stand.addColorStop(0, "#0b1736"); stand.addColorStop(1, "#050b1c");
@@ -182,6 +190,7 @@ export default function CricketScene() {
     const frame = (tAbs: number) => {
       const t = tAbs % LOOP;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.drawImage(bg, 0, 0);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
