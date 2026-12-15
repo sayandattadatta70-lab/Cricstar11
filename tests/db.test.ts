@@ -99,11 +99,11 @@ describe("row level security", () => {
 });
 
 describe("player photos", () => {
-  it("attaches 71 licensed photos with a credit and source page", async () => {
+  it("attaches 73 licensed photos with a credit and source page", async () => {
     const r = await db.query<{ n: number; bad: number }>(`select count(*)::int as n,
       count(*) filter (where image_license is null or image_source_url not like 'https://commons.wikimedia.org/wiki/File:%')::int as bad
       from public.players where image_path is not null`);
-    expect(r.rows[0]).toEqual({ n: 71, bad: 0 });
+    expect(r.rows[0]).toEqual({ n: 73, bad: 0 });
   });
   it("lets only admins upload photos", async () => {
     await expect(as(A, () => db.query("insert into storage.objects (bucket_id, name) values ('player-photos', 'x.jpg')"))).rejects.toThrow();
