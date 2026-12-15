@@ -1,9 +1,6 @@
-import CricketScene from "@/components/CricketScene";
+import HeroReel from "@/components/HeroReel";
 import InstallApp from "@/components/InstallApp";
 import LoginButton from "./LoginButton";
-
-const BOOSTERS = ["⚡ Double Power", "👑 Triple Captain", "✈️ Overseas 2X", "Indian Players 2X", "🧤 Wicketkeeper 2X",
-  "🏏 Batter 2X", "🔄 All-rounder 2X", "🎯 Bowler 2X", "🃏 Wild Card", "🎁 Free Hit", "🤫 Secret 12TH MAN"];
 
 const FEATURES = [
   { icon: "🏏", title: "One XI, whole season", text: "Build your dream team once and manage it like a franchise owner." },
@@ -44,16 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
         </div>
         <div className="reveal" style={{ animationDelay: ".25s" }}>
-          <CricketScene />
-        </div>
-      </div>
-
-      {/* Booster ticker */}
-      <div className="ticker relative border-y border-white/10 bg-white/[.03] py-3 backdrop-blur" aria-label="Boosters">
-        <div className="ticker-track">
-          {[...BOOSTERS, ...BOOSTERS].map((b, i) => (
-            <span key={i} className="mx-6 whitespace-nowrap font-hero text-lg font-extrabold uppercase tracking-wider text-white/80">{b}<span className="ml-12 text-gold">✦</span></span>
-          ))}
+          <HeroReel />
         </div>
       </div>
 
