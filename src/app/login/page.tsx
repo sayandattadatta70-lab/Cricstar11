@@ -1,3 +1,4 @@
+import InstallApp from "@/components/InstallApp";
 import LoginButton from "./LoginButton";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
@@ -14,9 +15,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight">
           CRICSTAR <span className="text-gold">11</span>
         </h1>
-        <p className="mt-3 text-sm text-ink-2">Pick your XI, back your captain, and beat your friends in your private league.</p>
+        <p className="mt-3 text-sm text-ink-2">One team all season, smart substitutions, 11 boosters. Beat your friends in your private league.</p>
         <LoginButton next={next ?? "/"} />
         {error && <p className="mt-4 text-sm text-loss">Sign-in didn&apos;t complete. Please try again.</p>}
+        <div className="mt-5 flex justify-center"><InstallApp compact /></div>
         <p className="mt-6 text-xs text-muted">Free to play. No entry fees or cash prizes.</p>
         <p className="mt-2 text-xs text-muted"><a href="/about" className="underline">About</a> · <a href="/privacy" className="underline">Privacy</a> · <a href="/terms" className="underline">Terms</a></p>
       </div>

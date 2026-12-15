@@ -6,9 +6,18 @@ import { getSessionUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "CRICSTAR 11",
-  description: "Fantasy cricket with your private league.",
+  description: "Season-long fantasy cricket with your friends.",
+  applicationName: "CRICSTAR 11",
+  appleWebApp: { capable: true, title: "CRICSTAR 11", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [{ url: "/icons/favicon-64.png", sizes: "64x64", type: "image/png" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  formatDetection: { telephone: false },
 };
-export const viewport: Viewport = { themeColor: "#080D18", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: "#040916", width: "device-width", initialScale: 1, viewportFit: "cover",
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await getSessionUser();

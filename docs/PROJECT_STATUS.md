@@ -125,3 +125,4 @@ WK/Bowler/Batter 2X, Overseas 2X, Wild Card, Free Hit, 12TH MAN). Tests: 47 pass
   before Match 1. Each has its own animated theme and badge. Tests: 55 passing.
 - "Created by Sayan Datta" now appears only on the About page; elsewhere just "About".
 - 11th booster: All-rounder 2X (rule version 6).
+- Installable web app (PWA): manifest, icons (scripts/make-icons.py), service worker with offline page, Install button on login/home/profile (iPhone shows Add to Home Screen steps).

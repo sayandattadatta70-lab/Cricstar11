@@ -1,4 +1,5 @@
 import BoosterIcon from "@/components/BoosterIcon";
+import InstallApp from "@/components/InstallApp";
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/supabase/server";
 import { POWER_BLURB, POWER_LABEL, type Power } from "@/lib/powers";
@@ -62,6 +63,7 @@ export default async function Profile() {
             );
           })}
         </ul>
+        <InstallApp />
         <a href="/rules" className="mt-8 block rounded-xl border border-line p-3 text-sm text-ink-2 hover:text-ink">
           📖 Full rules: team, substitutions, boosters, points →
         </a>

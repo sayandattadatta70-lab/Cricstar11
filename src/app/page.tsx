@@ -1,5 +1,6 @@
 import Link from "next/link";
 import FixtureCard from "@/components/FixtureCard";
+import InstallApp from "@/components/InstallApp";
 import { listMatches } from "@/lib/data";
 import { myLeagues } from "@/lib/leagues";
 import { getSessionUser } from "@/lib/supabase/server";
@@ -36,6 +37,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <InstallApp />
 
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">
