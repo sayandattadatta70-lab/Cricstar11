@@ -14,8 +14,8 @@ export default function HeroBackdrop() {
       ))}
       <div className="reel-glare" />
       {/* navy tint + vignette so text and buttons stay crisp */}
-      <div className="absolute inset-0 bg-[#03060f]/70" />
-      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_70%_30%,transparent_0%,rgba(3,6,15,.55)_55%,#03060f_100%)]" />
+      <div className="absolute inset-0 bg-[#03060f]/40" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_70%_30%,transparent_0%,rgba(3,6,15,.35)_55%,#03060f_100%)]" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#03060f]" />
     </div>
   );
