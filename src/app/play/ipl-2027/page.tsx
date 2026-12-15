@@ -3,6 +3,7 @@ import HeroBackdrop from "@/components/HeroBackdrop";
 import InstallApp from "@/components/InstallApp";
 import LightRibbons from "@/components/LightRibbons";
 import Reveal from "@/components/Reveal";
+import SectionLabel from "@/components/SectionLabel";
 import LoginButton from "@/components/LoginButton";
 import Link from "next/link";
 
@@ -109,8 +110,8 @@ export default async function IplLanding({ searchParams }: { searchParams: Promi
       {/* ------------------------------------------------ numbers */}
       <section id="how" className="relative mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <Reveal>
-          <p className="mono text-[11px] text-ink-2">● how it works</p>
-          <h2 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
+          <SectionLabel>How It Works</SectionLabel>
+          <h2 className="mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
             One team. <span className="serif-i text-cyan">Every</span> matchday a decision.
           </h2>
         </Reveal>
@@ -139,8 +140,8 @@ export default async function IplLanding({ searchParams }: { searchParams: Promi
         <div className="absolute inset-0 opacity-60 [mask-image:linear-gradient(180deg,transparent,#000_30%,#000_70%,transparent)]"><LightRibbons /></div>
         <div className="relative mx-auto max-w-6xl px-5">
           <Reveal>
-            <p className="mono text-[11px] text-ink-2">● boosters</p>
-            <h2 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
+            <SectionLabel>Boosters</SectionLabel>
+            <h2 className="mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
               Most of fantasy is <span className="serif-i text-gold">timing.</span>
             </h2>
             <p className="mt-4 max-w-lg text-ink-2">Eleven boosters, each usable once. Play one before a deadline and, once the match locks, your whole league sees your team glow in its colours.</p>
@@ -170,8 +171,8 @@ export default async function IplLanding({ searchParams }: { searchParams: Promi
       {/* ------------------------------------------------ leagues */}
       <section id="leagues" className="relative mx-auto grid max-w-6xl scroll-mt-20 items-center gap-12 px-5 py-20 md:grid-cols-2">
         <Reveal>
-          <p className="mono text-[11px] text-ink-2">● private leagues</p>
-          <h2 className="mt-3 text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
+          <SectionLabel>Private Leagues</SectionLabel>
+          <h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
             Bragging rights, <span className="serif-i text-cyan">settled.</span>
           </h2>
           <p className="mt-4 max-w-md text-ink-2">

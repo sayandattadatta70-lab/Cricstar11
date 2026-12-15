@@ -353,3 +353,12 @@ a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent
   .ball-spin, .ticker, .shine::after, .bounce-ball { animation: none !important; }
   .seam .seam-line { stroke-dashoffset: 0; transition: none; } .seam .seam-stitch { opacity: 1; transition: none; }
 }
+
+/* Big, striking section titles */
+.section-label {
+  font-family: var(--font-hero); font-weight: 900; text-transform: uppercase; line-height: .9;
+  font-size: clamp(2.1rem, 6vw, 3.4rem); letter-spacing: .03em;
+  background: linear-gradient(95deg, #ffe08a 0%, #fdc237 40%, #ff9f1c 70%, #2de2ff 120%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(253,194,55,.25));
+}

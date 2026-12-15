@@ -1,6 +1,7 @@
 import Link from "next/link";
 import BoosterIcon from "@/components/BoosterIcon";
 import { POWER_BLURB, POWER_LABEL, type Power } from "@/lib/powers";
+import { POINTS, type Band, type PointsTable } from "@/lib/points";
 
 export const metadata = { title: "Rules · CRICSTAR 11" };
 
@@ -63,10 +64,78 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
   },
 ];
 
+// Bold section heading: the emoji stays in colour, the words get the gold display style.
+function RulesHeading({ children }: { children: string }) {
+  const [icon, ...rest] = children.split(" ");
+  return (
+    <h2 className="flex items-center gap-3">
+      <span className="text-3xl sm:text-4xl" aria-hidden>{icon}</span>
+      <span className="section-label !text-[1.9rem] sm:!text-[2.4rem]">{rest.join(" ")}</span>
+    </h2>
+  );
+}
+
+const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+function Row({ k, v }: { k: string; v: number | string }) {
+  const n = typeof v === "number" ? v : null;
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-white/[.06] py-1.5 last:border-0">
+      <span>{k}</span>
+      <b className={`tabular-nums ${n === null ? "text-ink" : n > 0 ? "text-win" : n < 0 ? "text-loss" : "text-ink"}`}>{n === null ? v : sign(n)}</b>
+    </div>
+  );
+}
+function PointsBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-white/[.08] bg-black/20 p-4">
+      <p className="mb-2 font-display text-sm font-extrabold uppercase tracking-[.12em] text-gold">{title}</p>
+      {children}
+    </div>
+  );
+}
+function PointsTableView({ t, format }: { t: PointsTable; format: string }) {
+  const bands = (b: Band[]) => b.map((x) => <Row key={x.label} k={x.label} v={x.pts} />);
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <PointsBlock title="Every match">
+        <Row k="In the official Playing XI" v={t.general.playingXI} />
+        <Row k="Comes on as Impact / concussion sub" v={t.general.impactSub} />
+        <Row k="Player of the Match" v={t.general.playerOfMatch} />
+        <Row k="In the winning team (each player)" v={t.general.winningTeam} />
+      </PointsBlock>
+      <PointsBlock title="Batting">
+        <Row k="Every run" v={t.batting.run} />
+        <Row k="Four (bonus)" v={t.batting.four} />
+        <Row k="Six (bonus)" v={t.batting.six} />
+        {t.batting.milestones.map((m) => <Row key={m.at} k={`${m.at} runs`} v={m.pts} />)}
+        <Row k="Duck (not bowlers)" v={t.batting.duck} />
+      </PointsBlock>
+      <PointsBlock title="Bowling">
+        <Row k={t.bowling.dotBallsPerPoint === 1 ? "Every dot ball" : `Every ${t.bowling.dotBallsPerPoint} dot balls`} v={1} />
+        <Row k="Wicket (not run outs)" v={t.bowling.wicket} />
+        <Row k="Bonus if LBW or bowled" v={t.bowling.lbwBowled} />
+        {t.bowling.hauls.map((h) => <Row key={h.at} k={`${h.at}-wicket haul`} v={h.pts} />)}
+        <Row k="Maiden over" v={t.bowling.maiden} />
+        <Row k="Hat-trick (CRICSTAR bonus)" v={t.bowling.hatTrick} />
+      </PointsBlock>
+      <PointsBlock title="Fielding">
+        <Row k="Catch" v={t.fielding.catch} />
+        <Row k="3+ catches (bonus, once)" v={t.fielding.threeCatchBonus} />
+        <Row k="Stumping" v={t.fielding.stumping} />
+        <Row k="Run out, direct hit" v={t.fielding.runOutDirect} />
+        <Row k="Run out, shared (each)" v={t.fielding.runOutShared} />
+      </PointsBlock>
+      <PointsBlock title={`Strike rate · min ${t.batting.srMinBalls} balls · not bowlers`}>{bands(t.batting.strikeRate)}</PointsBlock>
+      <PointsBlock title={`Economy (runs/over) · min ${t.bowling.ecoMinOvers} overs`}>{bands(t.bowling.economy)}</PointsBlock>
+      <p className="text-xs text-muted sm:col-span-2">{format}: only the highest run milestone and the highest wicket haul count (a century earns +{t.batting.milestones.find((m) => m.at === 100)?.pts}, not every milestone on the way). Strike rates and economies between the listed bands score 0.</p>
+    </div>
+  );
+}
+
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="card mt-5 scroll-mt-6 p-6">
-      <h2 className="font-display text-xl font-extrabold">{title}</h2>
+      <RulesHeading>{title}</RulesHeading>
       <div className="mt-3 space-y-2 text-sm leading-relaxed text-ink-2">{children}</div>
     </section>
   );
@@ -117,7 +186,7 @@ export default function Rules() {
 
       <section id="boosters" className="mt-5 scroll-mt-6">
         <div className="card p-6">
-          <h2 className="font-display text-xl font-extrabold">⚡ Boosters</h2>
+          <RulesHeading>⚡ Boosters</RulesHeading>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
             <li>There are <b className="text-ink">11 boosters</b>. Each can be used <b className="text-ink">once per season</b>, in the league stage or the playoffs.</li>
             <li><b className="text-ink">One booster per match.</b> It applies only to the next match and doesn&apos;t carry over.</li>
@@ -154,15 +223,18 @@ export default function Rules() {
       </section>
 
       <Section id="points" title="📊 Points">
-        <p>Confirmed so far:</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li><b className="text-ink">+4</b> for each of your players named in the official Playing XI.</li>
-          <li><b className="text-ink">+4</b> for each of your players in the team that wins the match (3 winning players = +12). Never multiplied by captain, vice-captain or boosters; nothing for a tie, no result or an abandoned match.</li>
-          <li><b className="text-ink">+20</b> for the official Player of the Match.</li>
+        <p>Your players score from what they actually do in the match, using the table below. Captain scores <b className="text-ink">2x</b>, vice-captain <b className="text-ink">1.5x</b>, and boosters multiply on top. The winning-team bonus is never multiplied.</p>
+        <p className="!mt-4 font-display text-base font-extrabold text-ink">T20 <span className="text-sm font-semibold text-ink-2">· IPL, T20 World Cup, Big Bash</span></p>
+        <PointsTableView t={POINTS.T20} format="T20" />
+        <p className="!mt-6 font-display text-base font-extrabold text-ink">ODI <span className="text-sm font-semibold text-ink-2">· ODI World Cup, Champions Trophy</span></p>
+        <PointsTableView t={POINTS.ODI} format="ODI" />
+        <ul className="!mt-4 list-disc space-y-1 pl-5">
+          <li>Points follow the official final scorecard. Overthrow runs go to the batter; an overthrow boundary earns no boundary bonus.</li>
+          <li>A run out by one fielder alone is a direct hit; otherwise the last two fielders to touch the ball get the shared points.</li>
+          <li>Super Over: only players in your team (and your 12TH MAN) score; there are no new substitutions.</li>
+          <li>Impact Players score for whatever they actually do; nobody is swapped automatically.</li>
+          <li>Abandoned with no result: no points for anyone in that match.</li>
         </ul>
-        <p>Points for runs, wickets, catches, strike rate, economy and so on will be published here once the full points table is approved.</p>
-        <p>Super Over: only players in your team (and your 12TH MAN) score; there are no new substitutions.</p>
-        <p>Impact Players score for whatever they actually do; nobody is swapped automatically.</p>
       </Section>
 
       <Section id="locks" title="🔒 Deadlines & privacy">

@@ -5,6 +5,7 @@ import HeroBackdrop from "@/components/HeroBackdrop";
 import InstallApp from "@/components/InstallApp";
 import LightRibbons from "@/components/LightRibbons";
 import Reveal from "@/components/Reveal";
+import SectionLabel from "@/components/SectionLabel";
 import SeamDivider from "@/components/SeamDivider";
 import { T_ART, T_LINE, T_STATUS, isPlayable, type Tournament } from "@/lib/tournaments";
 
@@ -90,8 +91,8 @@ export default async function FrontPage({ searchParams }: { searchParams: Promis
       {/* ------------------------------------------------ tournaments */}
       <section id="tournaments" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <Reveal>
-          <p className="mono text-[11px] text-ink-2">● tournaments</p>
-          <h2 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
+          <SectionLabel>Tournaments</SectionLabel>
+          <h2 className="mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
             Pick your <span className="serif-i text-cyan">stage.</span>
           </h2>
           <p className="mt-4 max-w-lg text-ink-2">Each tournament is its own season, with its own team, substitutions and boosters. We open one as soon as its official schedule is out.</p>
@@ -157,8 +158,8 @@ export default async function FrontPage({ searchParams }: { searchParams: Promis
       {/* ------------------------------------------------ how it works */}
       <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <Reveal>
-          <p className="mono text-[11px] text-ink-2">● how it works</p>
-          <h2 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
+          <SectionLabel>How It Works</SectionLabel>
+          <h2 className="mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
             Three steps to <span className="serif-i text-gold">bragging rights.</span>
           </h2>
         </Reveal>
