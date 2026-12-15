@@ -10,11 +10,14 @@ _Last updated: 15 Dec 2026._
   - `harden_functions`
 - **Security advisor:** two intended warnings remain. Signed-in users need `save_fantasy_team()` and `is_admin()`.
 - **`.env.local`** points the app at this project (publishable key only).
-- **Not done yet:**
-  - Google provider setup (needs the owner's Google Cloud OAuth client)
-  - Supabase URL configuration
-  - Vercel deploy
-  - first admin
+- **Live app:** https://cricstar11.vercel.app (Vercel Hobby, team `sayan-datta1`). Auto-deploys on every push to `main` of GitHub `sayandattadatta70-lab/Cricstar11`.
+- **Google login:**
+  - Google Cloud project "My First Project", client "CRICSTAR 11 web", published to production.
+  - Supabase Google provider is on.
+  - Site URL and redirect URLs are set.
+  - Verified end to end on 15 Dec 2026.
+- **First admin:** sayandatta.datta70@gmail.com.
+- **Housekeeping:** the first Google client secret (ending d87) was never used and can be disabled in Google Cloud. Keep the one ending wFhc.
 
 ## Done
 - **Phase 1 foundation:**
