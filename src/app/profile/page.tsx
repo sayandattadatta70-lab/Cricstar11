@@ -1,3 +1,4 @@
+import Link from "next/link";
 import BoosterIcon from "@/components/BoosterIcon";
 import InstallApp from "@/components/InstallApp";
 import { revalidatePath } from "next/cache";
@@ -46,6 +47,10 @@ export default async function Profile() {
             </div>
           </div>
         )}
+        <Link href="/season/me" className="press mt-3 flex items-center justify-between rounded-xl border border-gold/40 bg-gold/[.06] p-3 text-sm">
+          <span><b className="text-gold">My matchdays</b><span className="block text-xs text-ink-2">Every match: team used, points per player, subs and boosters</span></span>
+          <span aria-hidden>›</span>
+        </Link>
         <h3 className="mt-5 font-display font-bold">Boosters</h3>
         <p className="text-xs text-ink-2">Once each per season, one per match, league or playoffs. Turn one on when you save My Team.</p>
         <ul className="mt-3 grid gap-2">

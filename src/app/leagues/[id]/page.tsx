@@ -38,12 +38,13 @@ export default async function League({ params, searchParams }: {
       <section className="card mt-6 overflow-hidden">
         <header className="flex items-center justify-between border-b border-line px-5 py-3">
           <h2 className="font-display font-bold">Leaderboard</h2>
-          <span className="text-xs text-ink-2">Season total · ▲▼ since the last update</span>
+          <span className="text-xs text-ink-2">Tap anyone to see their matchdays · ▲▼ since the last update</span>
         </header>
         <ol>
           {rows.map((r) => (
-            <li key={r.user_id}
-              className={`flex items-center gap-4 border-b border-line/60 px-5 py-3 last:border-0 ${r.user_id === user?.id ? "bg-cyan/[.06]" : ""}`}>
+            <li key={r.user_id} className="border-b border-line/60 last:border-0">
+              <Link href={r.user_id === user?.id ? "/season/me" : `/season/${r.user_id}?l=${id}`}
+              className={`press flex items-center gap-4 px-5 py-3 hover:bg-white/[.03] ${r.user_id === user?.id ? "bg-cyan/[.06]" : ""}`}>
               <span className={`num w-7 text-center text-lg ${anyPoints ? MEDAL[r.rank - 1] ?? "text-ink-2" : "text-ink-2"}`}>{anyPoints ? r.rank : "–"}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[.08] font-display text-sm font-bold">
                 {r.display_name.slice(0, 1).toUpperCase()}
@@ -62,6 +63,8 @@ export default async function League({ params, searchParams }: {
                 <span className="num block text-lg">{r.total_points.toFixed(1)}</span>
                 <span className="block text-[11px] text-ink-2">{r.matches_played} played</span>
               </span>
+              <span aria-hidden className="text-ink-2">›</span>
+              </Link>
             </li>
           ))}
         </ol>

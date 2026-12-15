@@ -338,6 +338,35 @@ describe("season-long team: substitutions and boosters", () => {
     await db.query("delete from public.match_points");
   });
 
+  it("shows a matchday-by-matchday season log to you and your league-mates only", async () => {
+    type Row = { match_id: string; subs_used: number; phase: string; phase_used: number; phase_limit: number; booster: string | null;
+      twelfth_man_id: string | null; points: string | null; breakdown: Record<string, unknown> | null; player_ids: string[] };
+    const log = (viewer: string, of: string) => as(viewer, () => db.query<Row>("select * from public.season_log($1, $2)", [T, of]));
+    const mine = (await log(A, A)).rows;
+    expect(mine.map((r) => r.match_id)).toEqual([m1, m2, m3]);                 // only matches that have started
+    expect(mine.every((r) => r.player_ids.length === 11)).toBe(true);
+    expect(mine.at(-1)!.phase_used).toBe(mine.filter((r) => r.phase === "league").reduce((a, r) => a + r.subs_used, 0));
+    expect(mine[0].phase_limit).toBe(120);
+    // A league-mate can read it; someone outside A's leagues cannot.
+    expect((await log(B, A)).rows).toHaveLength(3);
+    await expect(log(ADMIN, A)).rejects.toThrow(/your leagues/);
+    // B's 12TH MAN (match 3) is hidden from A while the match is live, points included.
+    await db.query(`insert into public.match_points (user_id, match_id, points, breakdown) values ($1, $2, 99,
+      jsonb_build_object($3::text, jsonb_build_object('total', 40), $4::text, jsonb_build_object('total', 59)))`,
+      [B, m3, pid("Virat Kohli"), pid("Sanju Samson")]);
+    await db.query("update public.matches set status = 'live' where id = $1", [m3]);
+    let b3 = (await log(A, B)).rows.find((r) => r.match_id === m3)!;
+    expect([b3.booster, b3.twelfth_man_id]).toEqual([null, null]);
+    expect(Object.keys(b3.breakdown!)).toEqual([pid("Sanju Samson")]);
+    const own = (await log(B, B)).rows.find((r) => r.match_id === m3)!;
+    expect(own.twelfth_man_id).toBe(pid("Virat Kohli"));
+    await db.query("update public.matches set status = 'completed' where id = $1", [m3]);
+    b3 = (await log(A, B)).rows.find((r) => r.match_id === m3)!;
+    expect(b3.twelfth_man_id).toBe(pid("Virat Kohli"));
+    expect(Number(b3.points)).toBe(99);
+    await db.query("delete from public.match_points");
+  });
+
   it("closes the team once every match has started", async () => {
     await kickOff(p1);
     await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/no more matches/);
