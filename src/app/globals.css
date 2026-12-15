@@ -295,3 +295,5 @@ body {
   .lp-in, .lp-float { animation: none !important; }
   .sr { opacity: 1; transform: none; filter: none; transition: none; }
 }
+
+.hero-backdrop img { filter: saturate(.8) brightness(.8); }

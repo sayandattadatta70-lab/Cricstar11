@@ -8,17 +8,17 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
   {
     key: "double_power",
     how: ["Every player in your XI scores double for that match.", "Stacks with captain and vice-captain: your captain scores 4x, your vice-captain 3x."],
-    sample: [{ name: "Every player", tag: "⚡ 2X", boosted: true }, { name: "Captain", tag: "4x", boosted: true }],
+    sample: [{ name: "Every player", tag: "2X", boosted: true }, { name: "Captain", tag: "4x", boosted: true }],
   },
   {
     key: "triple_captain",
     how: ["Your captain scores 3x instead of the usual 2x.", "Everyone else scores as normal (vice-captain 1.5x)."],
-    sample: [{ name: "Captain", tag: "👑 3X", boosted: true }, { name: "Everyone else", tag: "1x", boosted: false }],
+    sample: [{ name: "Captain", tag: "3X", boosted: true }, { name: "Everyone else", tag: "1x", boosted: false }],
   },
   {
     key: "foreign_2x",
     how: ["Every overseas player in your XI scores double for that match.", "Stacks with captain and vice-captain: an overseas captain scores 4x, an overseas vice-captain 3x."],
-    sample: [{ name: "Overseas batter", tag: "✈ 2X", boosted: true }, { name: "Indian bowler", tag: "1x", boosted: false }],
+    sample: [{ name: "Overseas batter", tag: "OS 2X", boosted: true }, { name: "Indian bowler", tag: "1x", boosted: false }],
   },
   {
     key: "indian_2x",
@@ -28,38 +28,38 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
   {
     key: "wk_2x",
     how: ["Every wicketkeeper in your XI scores double for that match.", "Stacks with captain and vice-captain."],
-    sample: [{ name: "Wicketkeeper", tag: "🧤 2X", boosted: true }, { name: "Batter", tag: "1x", boosted: false }],
+    sample: [{ name: "Wicketkeeper", tag: "WK 2X", boosted: true }, { name: "Batter", tag: "1x", boosted: false }],
   },
   {
     key: "batter_2x",
     how: ["Every batter in your XI scores double for that match.", "All-rounders and wicketkeepers aren't batters for this booster (all-rounders have their own)."],
-    sample: [{ name: "Batter", tag: "🏏 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
+    sample: [{ name: "Batter", tag: "BAT 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
   },
   {
     key: "ar_2x",
     how: ["Every all-rounder in your XI scores double for that match.", "Stacks with captain and vice-captain: an all-rounder captain scores 4x."],
-    sample: [{ name: "All-rounder", tag: "🔄 2X", boosted: true }, { name: "Bowler", tag: "1x", boosted: false }],
+    sample: [{ name: "All-rounder", tag: "AR 2X", boosted: true }, { name: "Bowler", tag: "1x", boosted: false }],
   },
   {
     key: "bowler_2x",
     how: ["Every bowler in your XI scores double for that match.", "All-rounders aren't bowlers for this booster (they have their own)."],
-    sample: [{ name: "Bowler", tag: "🎯 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
+    sample: [{ name: "Bowler", tag: "BOWL 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
   },
   {
     key: "wild_card",
     how: ["Make as many changes as you like before one match deadline, and none of them use a substitution.", "Your new team stays for the rest of the season. Can't be used before Match 1, when changes are already unlimited."],
-    sample: [{ name: "Changes this deadline", tag: "🃏 FREE", boosted: true }, { name: "Afterwards", tag: "team stays", boosted: false }],
+    sample: [{ name: "Changes this deadline", tag: "FREE", boosted: true }, { name: "Afterwards", tag: "team stays", boosted: false }],
   },
   {
     key: "free_hit",
     how: ["Make as many changes as you like for one match, and none of them use a substitution.", "After that match your previous team comes back automatically. Can't be used before Match 1."],
-    sample: [{ name: "This match", tag: "🎁 FREE", boosted: true }, { name: "Next match", tag: "old team back", boosted: false }],
+    sample: [{ name: "This match", tag: "FREE", boosted: true }, { name: "Next match", tag: "old team back", boosted: false }],
   },
   {
     key: "twelfth_man",
     how: ["Pick one extra player from either team in the next match who isn't in your XI. He costs no credits and scores 2x.",
       "Completely secret: nobody else (not even admins) can see who you picked, or that you used it, until the match is completed. Then everyone in your leagues sees it."],
-    sample: [{ name: "??? Mystery player", tag: "🤫 2X", boosted: true }, { name: "Revealed after the match", tag: "", boosted: false }],
+    sample: [{ name: "??? Mystery player", tag: "12TH 2X", boosted: true }, { name: "Revealed after the match", tag: "", boosted: false }],
   },
 ];
 
@@ -131,7 +131,7 @@ export default function Rules() {
           {BOOSTERS.map((b) => (
             <div key={b.key} className={`card boost theme-${b.key} p-5`}>
               <div className="flex items-center gap-3">
-                <BoosterIcon power={b.key} className="boost-icon text-3xl" />
+                <BoosterIcon power={b.key} tile className="boost-icon h-12 w-12" />
                 <div>
                   <h3 className="font-display text-lg font-extrabold text-white">{POWER_LABEL[b.key]}</h3>
                   <p className="text-xs text-white/75">{POWER_BLURB[b.key]}</p>

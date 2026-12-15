@@ -298,7 +298,7 @@ export default function TeamBuilder(props: Props) {
                 return (
                   <button key={pw} disabled={locked || !open} onClick={() => { setPower(pw); setSavedMsg(null); }}
                     className={`card p-3 text-left transition ${on ? `boost theme-${pw}` : ""} ${open ? "" : "opacity-45"}`}>
-                    <p className="font-semibold"><BoosterIcon power={pw} className={on ? "boost-icon" : ""} /> {POWER_LABEL[pw]}</p>
+                    <p className="flex items-center gap-2.5 font-semibold"><BoosterIcon power={pw} tile className={on ? "boost-icon" : ""} /> {POWER_LABEL[pw]}</p>
                     <p className="text-xs text-ink-2">{open ? POWER_BLURB[pw] : status.next ? "Already used this season." : "Available once fixtures are out."}</p>
                   </button>
                 );
@@ -307,7 +307,7 @@ export default function TeamBuilder(props: Props) {
 
             {power === "twelfth_man" && (
               <div className="card mt-3 p-4">
-                <p className="text-sm font-semibold">🤫 Your secret 12TH MAN</p>
+                <p className="flex items-center gap-2 text-sm font-semibold"><BoosterIcon power="twelfth_man" /> Your secret 12TH MAN</p>
                 <p className="text-xs text-ink-2">Anyone from {nextCodes.join(" or ")} who isn&apos;t in your XI. No credits needed. Only you can see this until the match ends.</p>
                 {twelfthPlayer && (
                   <div className="mt-3 flex items-center gap-3 rounded-xl bg-gold/10 p-2">

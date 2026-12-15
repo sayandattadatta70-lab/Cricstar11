@@ -114,7 +114,7 @@ function TeamCard({ t, byId, codes, pickedBy, total }: {
             <PlayerAvatar name={twelfth.name} color={twelfth.franchiseColor} photo={twelfth.photo} size={34} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-sm font-semibold">
-                {twelfth.name} <span className="boost-badge badge-twelfth_man">🤫 12TH MAN 2X</span>
+                {twelfth.name} <span className="boost-badge badge-twelfth_man"><BoosterIcon power="twelfth_man" /> 12TH MAN 2X</span>
               </span>
               <span className="block text-[11px] text-ink-2">{twelfth.franchiseCode} · {ROLE_LABEL[twelfth.role]}{t.is_me ? " · only you can see this until the match ends" : ""}</span>
             </span>

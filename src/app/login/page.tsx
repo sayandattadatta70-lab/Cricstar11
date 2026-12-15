@@ -1,3 +1,5 @@
+import BoosterIcon from "@/components/BoosterIcon";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import InstallApp from "@/components/InstallApp";
 import LightRibbons from "@/components/LightRibbons";
 import Reveal from "@/components/Reveal";
@@ -32,6 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       {/* ------------------------------------------------ hero */}
       <section id="top" className="relative">
+        <HeroBackdrop />
         <div className="absolute inset-0 [mask-image:linear-gradient(180deg,transparent,#000_18%,#000_75%,transparent)]">
           <LightRibbons />
         </div>
@@ -83,7 +86,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 ))}
               </ul>
               <div className="mt-3 flex items-center justify-between rounded-xl border border-gold/30 bg-gold/[.07] px-3 py-2.5">
-                <span className="text-sm">👑 Triple Captain <span className="serif-i text-gold">armed</span></span>
+                <span className="flex items-center gap-2 text-sm"><BoosterIcon power="triple_captain" /> Triple Captain <span className="serif-i text-gold">armed</span></span>
                 <span className="mono text-[10px] text-ink-2">next match only</span>
               </div>
             </div>
@@ -136,14 +139,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </Reveal>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { k: "triple_captain", icon: "👑", name: "Triple Captain", text: "Your captain scores 3x instead of 2x." },
-              { k: "foreign_2x", icon: "✈️", name: "Overseas 2X", text: "Every overseas player in your XI doubles." },
-              { k: "wild_card", icon: "🃏", name: "Wild Card", text: "Rebuild for free before one deadline. The new team stays." },
-              { k: "twelfth_man", icon: "🤫", name: "Secret 12TH MAN", text: "One hidden extra player at 2x. Revealed after the match." },
+              { k: "triple_captain" as const, name: "Triple Captain", text: "Your captain scores 3x instead of 2x." },
+              { k: "foreign_2x" as const, name: "Overseas 2X", text: "Every overseas player in your XI doubles." },
+              { k: "wild_card" as const, name: "Wild Card", text: "Rebuild for free before one deadline. The new team stays." },
+              { k: "twelfth_man" as const, name: "Secret 12TH MAN", text: "One hidden extra player at 2x. Revealed after the match." },
             ].map((b, i) => (
               <Reveal key={b.k} delay={i * 90}>
                 <div className={`card boost theme-${b.k} h-full p-5`}>
-                  <span className="boost-icon text-2xl" aria-hidden>{b.icon}</span>
+                  <BoosterIcon power={b.k} tile />
                   <p className="mt-3 font-semibold text-white">{b.name}</p>
                   <p className="mt-1 text-sm text-white/75">{b.text}</p>
                 </div>
