@@ -42,6 +42,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STUB);
   await db.exec(readFileSync("supabase/migrations/20261214000001_foundation.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261215000001_harden_functions.sql", "utf8"));
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
   await db.exec(GRANTS);
   await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values

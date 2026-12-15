@@ -1,6 +1,20 @@
 # Project status
 
-_Last updated: 14 Dec 2026, end of Phase 1._
+_Last updated: 15 Dec 2026._
+
+## Live infrastructure
+- **Supabase project:** `cricstar11` (ref `mvibzclvbhjbsogfjmtt`), Mumbai, free plan, URL `https://mvibzclvbhjbsogfjmtt.supabase.co`.
+- **Migrations applied:**
+  - `foundation`
+  - `seed_ipl_2027_retained`: 184 players, 55 overseas, 14 traded; all franchise counts verified in the live database
+  - `harden_functions`
+- **Security advisor:** two intended warnings remain. Signed-in users need `save_fantasy_team()` and `is_admin()`.
+- **`.env.local`** points the app at this project (publishable key only).
+- **Not done yet:**
+  - Google provider setup (needs the owner's Google Cloud OAuth client)
+  - Supabase URL configuration
+  - Vercel deploy
+  - first admin
 
 ## Done
 - **Phase 1 foundation:**
@@ -35,6 +49,7 @@ _Last updated: 14 Dec 2026, end of Phase 1._
 | `tests/rules.test.ts`: squad rules | 9/9 passed |
 | `tests/db.test.ts`: real migration + seed in PGlite | 16/16 passed |
 | `next build` (production) | passed |
+| Live DB checks (15 Dec): row counts, RLS on all tables, function permissions | passed |
 | `eslint` | clean |
 | Visual check (mobile 390px, desktop 1280px), with sample data | done; sticky-bar issues fixed |
 

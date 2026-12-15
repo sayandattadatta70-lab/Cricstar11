@@ -3,6 +3,9 @@
 Everything below runs on free tiers. Nothing here needs a card.
 
 ## 1. Supabase project
+**Already done (15 Dec 2026):** project `cricstar11` exists with all migrations applied, so skip to step 2. Its Google callback URL is `https://mvibzclvbhjbsogfjmtt.supabase.co/auth/v1/callback`.
+
+For reference, or for a fresh project:
 1. Create a free project at supabase.com and choose region **Mumbai (ap-south-1)**.
 2. Open the SQL Editor and run these, in order:
    - `supabase/migrations/20261214000001_foundation.sql`
