@@ -340,3 +340,48 @@ describe("season-long team: substitutions and boosters", () => {
     await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma"))).rejects.toThrow(/no more matches/);
   });
 });
+
+describe("all ten boosters", () => {
+  let m1 = "", m2 = "", m3 = "";
+  const swap = (from: string, to: string, xi = VALID) => xi.map((n) => (n === from ? to : n));
+  const SUBS3 = swap("Tilak Varma", "Prithvi Shaw", swap("Naman Dhir", "Madhav Tiwari", swap("Ashwani Kumar", "Auqib Dar")));
+
+  beforeAll(async () => {
+    await db.exec("delete from public.matches; delete from public.team_versions;");
+    m1 = await newMatch(1, 24); m2 = await newMatch(2, 48, "rcb", "kkr"); m3 = await newMatch(3, 72, "csk", "mi");
+  });
+
+  it("knows every booster, and keeps Wild Card and Free Hit for after Match 1", async () => {
+    const s = await season(A);
+    expect(s.boosters.map((b: { key: string }) => b.key).sort()).toEqual(
+      ["batter_2x", "bowler_2x", "double_power", "foreign_2x", "free_hit", "indian_2x", "triple_captain", "twelfth_man", "wild_card", "wk_2x"]);
+    await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "wild_card"))).rejects.toThrow(/already unlimited/);
+    await as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "double_power"));
+    await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "mega_power"))).rejects.toThrow(/Unknown booster/);
+  });
+
+  it("Free Hit: changes are free for one match, then the old team comes back", async () => {
+    await kickOff(m1);
+    await as(A, () => save(SUBS3, "Sanju Samson", "Rohit Sharma", "free_hit"));
+    let r = await as(A, () => db.query<{ subs_used: number }>("select subs_used from public.team_versions where window_key = $1", [m2]));
+    expect(r.rows[0].subs_used).toBe(0);
+    await kickOff(m2);
+    const s = await season(A);
+    expect(s.current.player_ids).toEqual(VALID.map(pid));           // back to the pre-Free Hit team
+    expect([...s.baseline].sort()).toEqual(VALID.map(pid).sort());
+    const t = (await as(A, () => db.query<{ player_ids: string[] }>("select player_ids from public.match_teams($1)", [m2]))).rows[0];
+    expect(t.player_ids).toEqual(SUBS3.map(pid));                    // the Free Hit team played match 2
+    const t3 = (await as(A, () => db.query<{ player_ids: string[] }>("select player_ids from public.match_teams($1)", [m3]))).rows[0];
+    expect(t3.player_ids).toEqual(VALID.map(pid));                   // and is gone for match 3
+  });
+
+  it("Wild Card: changes are free and the new team stays", async () => {
+    await as(A, () => save(SUBS3, "Sanju Samson", "Rohit Sharma", "wild_card"));
+    const r = await as(A, () => db.query<{ subs_used: number }>("select subs_used from public.team_versions where window_key = $1", [m3]));
+    expect(r.rows[0].subs_used).toBe(0);
+    expect((await season(A)).current.player_ids).toEqual(SUBS3.map(pid));
+    await expect(as(A, () => save(SUBS3, "Sanju Samson", "Rohit Sharma", "free_hit"))).rejects.toThrow(/already used/); // Free Hit went on match 2
+    await as(A, () => save(SUBS3, "Sanju Samson", "Rohit Sharma", "bowler_2x"));           // switching to an unused booster is fine
+    await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "double_power"))).rejects.toThrow(/already used/);
+  });
+});

@@ -15,8 +15,8 @@ export default function About() {
           substitutions count, time your boosters, and battle it out in private leagues.
         </p>
         <ul className="mt-6 grid gap-2 text-sm text-ink-2">
-          <li>🏏 One team all season · 120 league-stage substitutions, 10 more for the playoffs</li>
-          <li>⚡ Boosters: Foreign Player 2X, Indian Players 2X and the secret 12TH MAN</li>
+          <li>🏏 One team all season · 120 league-stage substitutions, then 10 more for the playoffs plus any you didn&apos;t use</li>
+          <li>⚡ 10 boosters: Double Power, Triple Captain, Overseas 2X, Indian Players 2X, Wicketkeeper 2X, Batter 2X, Bowler 2X, Wild Card, Free Hit and the secret 12TH MAN</li>
           <li>👥 Private leagues with invite codes and a season leaderboard</li>
           <li>🆓 Free to play. No entry fees, no cash prizes.</li>
         </ul>

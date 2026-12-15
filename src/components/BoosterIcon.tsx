@@ -1,4 +1,4 @@
-import type { Power } from "@/lib/powers";
+import { POWER_ICON, type Power } from "@/lib/powers";
 
 // Emoji flags don't render on Windows, so the Indian booster gets a drawn tricolour.
 export default function BoosterIcon({ power, className = "" }: { power: Power; className?: string }) {
@@ -14,5 +14,5 @@ export default function BoosterIcon({ power, className = "" }: { power: Power; c
       </svg>
     );
   }
-  return <span className={className} aria-hidden>{power === "foreign_2x" ? "✈️" : "🤫"}</span>;
+  return <span className={className} aria-hidden>{POWER_ICON[power]}</span>;
 }

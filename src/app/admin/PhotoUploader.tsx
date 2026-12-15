@@ -80,7 +80,7 @@ export default function PhotoUploader({ players }: { players: AdminPlayer[] }) {
               onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
           <label className="flex flex-col gap-1 text-sm">Credit (photographer or source)
-            <input className="input text-sm" value={credit} onChange={(e) => setCredit(e.target.value)} placeholder="e.g. Sayan Datta" />
+            <input className="input text-sm" value={credit} onChange={(e) => setCredit(e.target.value)} placeholder="e.g. photographer name" />
           </label>
           <button className="btn btn-gold" disabled={!file || busy} onClick={upload}>{busy ? "Uploading…" : "Upload"}</button>
         </div>

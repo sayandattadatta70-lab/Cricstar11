@@ -153,3 +153,56 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .boost::before, .boost::after, .boost-icon, .rank-move { animation: none; }
 }
+
+/* themes for the other boosters */
+@layer components {
+  .theme-double_power {
+    --boost-ring: linear-gradient(90deg, #fdc237, #fff3b0, #f59e0b, #fdc237);
+    --boost-glow: rgba(253,194,55,.18);
+    background: linear-gradient(160deg, rgba(180,120,10,.45), rgba(6, 13, 34, .72)) !important;
+    box-shadow: 0 0 34px -10px rgba(253,194,55,.75) !important;
+  }
+  .badge-double_power { background: rgba(253,194,55,.2); color: #ffe08a; box-shadow: inset 0 0 0 1px rgba(253,194,55,.6); }
+  .theme-triple_captain {
+    --boost-ring: linear-gradient(90deg, #f5d061, #b8860b, #fff1b8, #f5d061);
+    --boost-glow: rgba(255,215,0,.16);
+    background: linear-gradient(160deg, rgba(120,80,10,.5), rgba(6, 13, 34, .72)) !important;
+    box-shadow: 0 0 34px -10px rgba(255,215,0,.7) !important;
+  }
+  .badge-triple_captain { background: rgba(255,215,0,.22); color: #ffe9a3; box-shadow: inset 0 0 0 1px rgba(255,215,0,.6); }
+  .theme-wk_2x {
+    --boost-ring: linear-gradient(90deg, #22c55e, #a7f3d0, #16a34a, #22c55e);
+    --boost-glow: rgba(34,197,94,.16);
+    background: linear-gradient(160deg, rgba(20,110,60,.45), rgba(6, 13, 34, .72)) !important;
+    box-shadow: 0 0 34px -10px rgba(34,197,94,.7) !important;
+  }
+  .badge-wk_2x { background: rgba(34,197,94,.22); color: #a7f3d0; box-shadow: inset 0 0 0 1px rgba(34,197,94,.6); }
+  .theme-batter_2x {
+    --boost-ring: linear-gradient(90deg, #f97316, #fed7aa, #ea580c, #f97316);
+    --boost-glow: rgba(249,115,22,.16);
+    background: linear-gradient(160deg, rgba(150,60,10,.45), rgba(6, 13, 34, .72)) !important;
+    box-shadow: 0 0 34px -10px rgba(249,115,22,.7) !important;
+  }
+  .badge-batter_2x { background: rgba(249,115,22,.22); color: #fed7aa; box-shadow: inset 0 0 0 1px rgba(249,115,22,.6); }
+  .theme-bowler_2x {
+    --boost-ring: linear-gradient(90deg, #ef4444, #fecaca, #b91c1c, #ef4444);
+    --boost-glow: rgba(239,68,68,.16);
+    background: linear-gradient(160deg, rgba(140,20,20,.45), rgba(6, 13, 34, .72)) !important;
+    box-shadow: 0 0 34px -10px rgba(239,68,68,.7) !important;
+  }
+  .badge-bowler_2x { background: rgba(239,68,68,.22); color: #fecaca; box-shadow: inset 0 0 0 1px rgba(239,68,68,.6); }
+  .theme-wild_card {
+    --boost-ring: linear-gradient(90deg, #f43f5e, #a855f7, #2de2ff, #22c55e, #fdc237, #f43f5e);
+    --boost-glow: rgba(244,63,94,.14);
+    background: linear-gradient(160deg, rgba(90,20,90,.45), rgba(6, 13, 34, .72)) !important;
+    box-shadow: 0 0 34px -10px rgba(244,63,94,.6) !important;
+  }
+  .badge-wild_card { background: rgba(244,63,94,.2); color: #fecdd3; box-shadow: inset 0 0 0 1px rgba(244,63,94,.6); }
+  .theme-free_hit {
+    --boost-ring: linear-gradient(90deg, #14b8a6, #f0abfc, #14b8a6, #99f6e4);
+    --boost-glow: rgba(20,184,166,.16);
+    background: linear-gradient(160deg, rgba(10,90,90,.45), rgba(6, 13, 34, .72)) !important;
+    box-shadow: 0 0 34px -10px rgba(20,184,166,.7) !important;
+  }
+  .badge-free_hit { background: rgba(20,184,166,.22); color: #99f6e4; box-shadow: inset 0 0 0 1px rgba(20,184,166,.6); }
+}

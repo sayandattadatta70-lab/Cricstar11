@@ -85,7 +85,7 @@ function TeamCard({ t, byId, codes, pickedBy, total }: {
       <ul className="mt-3 divide-y divide-white/10">
         {xi.map((p) => {
           const plays = codes.includes(p.franchiseCode);
-          const boosted = plays && eligibleFor(t.booster, p);
+          const boosted = plays && eligibleFor(t.booster, p, p.id === t.captain_id);
           const others = pickedBy?.get(p.id)?.filter((n) => n !== (t.is_me ? "You" : t.display_name)) ?? [];
           return (
             <li key={p.id} className={`flex items-center gap-3 py-2 ${plays ? "" : "opacity-40"}`}>
@@ -93,7 +93,7 @@ function TeamCard({ t, byId, codes, pickedBy, total }: {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 truncate text-sm font-semibold">
                   {p.name}
-                  {boosted && t.booster && <span className={`boost-badge badge-${t.booster}`}>{POWER_SHORT[t.booster]}</span>}
+                  {boosted && t.booster && POWER_SHORT[t.booster] && <span className={`boost-badge badge-${t.booster}`}>{POWER_SHORT[t.booster]}</span>}
                 </span>
                 <span className="block truncate text-[11px] text-ink-2">
                   {p.franchiseCode} · {ROLE_LABEL[p.role]}{plays ? "" : " · not in this match"}

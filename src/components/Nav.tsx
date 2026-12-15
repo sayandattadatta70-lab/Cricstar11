@@ -51,7 +51,7 @@ export default function Nav({ isAdmin }: { isAdmin: boolean }) {
         </nav>
         <div className="mt-auto flex flex-col gap-1 text-xs text-muted">
           <Link href="/rules" className={`hover:text-ink-2 ${path.startsWith("/rules") ? "text-cyan" : ""}`}>📖 Rules</Link>
-          <Link href="/about" className="hover:text-ink-2">About · Created by Sayan Datta</Link>
+          <Link href="/about" className={`hover:text-ink-2 ${path.startsWith("/about") ? "text-cyan" : ""}`}>ℹ️ About</Link>
         </div>
       </aside>
       <nav className="fixed inset-x-0 bottom-0 z-30 flex glass-strong border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">

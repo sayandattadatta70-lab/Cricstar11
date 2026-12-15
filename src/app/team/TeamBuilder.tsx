@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import type { PoolPlayer } from "@/lib/data";
-import { eligibleFor, POWER_BLURB, POWER_LABEL, POWER_SHORT, type Power } from "@/lib/powers";
+import { eligibleFor, POWER_BLURB, POWER_LABEL, POWER_SHORT, POWERS, type Power } from "@/lib/powers";
 import { blockReason, ROLE_LABEL, summarise, validateSquad, type Role, type SquadRules } from "@/lib/rules";
 import { createClient } from "@/lib/supabase/client";
 
@@ -29,7 +29,6 @@ interface Props {
   multipliers: { captain: number; viceCaptain: number } | null;
 }
 
-const POWERS: Power[] = ["foreign_2x", "indian_2x", "twelfth_man"];
 
 export default function TeamBuilder(props: Props) {
   const { rules, pool, status } = props;
@@ -54,7 +53,10 @@ export default function TeamBuilder(props: Props) {
 
   const selected = picked.map((id) => byId.get(id)!).filter(Boolean);
   // Net substitutions against the team locked at the last deadline (none before Match 1).
-  const subsThis = status.baseline ? picked.filter((id) => !status.baseline!.includes(id)).length : 0;
+  const changes = status.baseline ? picked.filter((id) => !status.baseline!.includes(id)).length : 0;
+  // Wild Card and Free Hit make this deadline's changes free.
+  const freeChanges = power === "wild_card" || power === "free_hit";
+  const subsThis = freeChanges ? 0 : changes;
   const subsLeft = status.subs ? status.subs.limit - status.subs.used - subsThis : null;
   const s = summarise(selected, rules);
   const full = s.count === rules.squadSize;
@@ -135,7 +137,9 @@ export default function TeamBuilder(props: Props) {
             </p>
           </div>
           <span className={`chip ${subsLeft !== null && subsLeft < 0 ? "!border-loss/50 !text-loss" : "!border-cyan/40 !text-cyan"}`}>
-            {status.baseline && status.subs
+            {freeChanges && status.baseline
+              ? `${POWER_LABEL[power!]}: ${changes} free change${changes === 1 ? "" : "s"}`
+              : status.baseline && status.subs
               ? `${subsThis} sub${subsThis === 1 ? "" : "s"} now · ${Math.max(subsLeft ?? 0, 0)}/${status.subs.limit} left${status.phase === "playoff" ? " (playoffs)" : ""}`
               : "Unlimited changes before Match 1"}
           </span>
@@ -252,7 +256,7 @@ export default function TeamBuilder(props: Props) {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate font-semibold">
                     {p.name}
-                    {power && eligibleFor(power, p) && <span className={`boost-badge badge-${power}`}>{POWER_SHORT[power]}{nextCodes.includes(p.franchiseCode) ? "" : " · not playing next"}</span>}
+                    {power && eligibleFor(power, p, p.id === captain) && POWER_SHORT[power] && <span className={`boost-badge badge-${power}`}>{POWER_SHORT[power]}{nextCodes.includes(p.franchiseCode) ? "" : " · not playing next"}</span>}
                   </p>
                   <p className="text-xs text-ink-2">{p.franchiseCode} · {ROLE_LABEL[p.role]} · {p.credits.toFixed(1)} cr{nextCodes.includes(p.franchiseCode) ? " · plays next" : ""}</p>
                 </div>

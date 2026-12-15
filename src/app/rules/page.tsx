@@ -6,6 +6,16 @@ export const metadata = { title: "Rules · CRICSTAR 11" };
 
 const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string; boosted: boolean }[] }[] = [
   {
+    key: "double_power",
+    how: ["Every player in your XI scores double for that match.", "Stacks with captain and vice-captain: your captain scores 4x, your vice-captain 3x."],
+    sample: [{ name: "Every player", tag: "⚡ 2X", boosted: true }, { name: "Captain", tag: "4x", boosted: true }],
+  },
+  {
+    key: "triple_captain",
+    how: ["Your captain scores 3x instead of the usual 2x.", "Everyone else scores as normal (vice-captain 1.5x)."],
+    sample: [{ name: "Captain", tag: "👑 3X", boosted: true }, { name: "Everyone else", tag: "1x", boosted: false }],
+  },
+  {
     key: "foreign_2x",
     how: ["Every overseas player in your XI scores double for that match.", "Stacks with captain and vice-captain: an overseas captain scores 4x, an overseas vice-captain 3x."],
     sample: [{ name: "Overseas batter", tag: "✈ 2X", boosted: true }, { name: "Indian bowler", tag: "1x", boosted: false }],
@@ -14,6 +24,31 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
     key: "indian_2x",
     how: ["Every Indian player in your XI scores double for that match.", "Stacks with captain and vice-captain: an Indian captain scores 4x, an Indian vice-captain 3x."],
     sample: [{ name: "Indian all-rounder", tag: "IND 2X", boosted: true }, { name: "Overseas keeper", tag: "1x", boosted: false }],
+  },
+  {
+    key: "wk_2x",
+    how: ["Every wicketkeeper in your XI scores double for that match.", "Stacks with captain and vice-captain."],
+    sample: [{ name: "Wicketkeeper", tag: "🧤 2X", boosted: true }, { name: "Batter", tag: "1x", boosted: false }],
+  },
+  {
+    key: "batter_2x",
+    how: ["Every batter in your XI scores double for that match.", "All-rounders and wicketkeepers aren't batters for this booster."],
+    sample: [{ name: "Batter", tag: "🏏 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
+  },
+  {
+    key: "bowler_2x",
+    how: ["Every bowler in your XI scores double for that match.", "All-rounders aren't bowlers for this booster."],
+    sample: [{ name: "Bowler", tag: "🎯 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
+  },
+  {
+    key: "wild_card",
+    how: ["Make as many changes as you like before one match deadline, and none of them use a substitution.", "Your new team stays for the rest of the season. Can't be used before Match 1, when changes are already unlimited."],
+    sample: [{ name: "Changes this deadline", tag: "🃏 FREE", boosted: true }, { name: "Afterwards", tag: "team stays", boosted: false }],
+  },
+  {
+    key: "free_hit",
+    how: ["Make as many changes as you like for one match, and none of them use a substitution.", "After that match your previous team comes back automatically. Can't be used before Match 1."],
+    sample: [{ name: "This match", tag: "🎁 FREE", boosted: true }, { name: "Next match", tag: "old team back", boosted: false }],
   },
   {
     key: "twelfth_man",
@@ -79,7 +114,7 @@ export default function Rules() {
         <div className="card p-6">
           <h2 className="font-display text-xl font-extrabold">⚡ Boosters</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
-            <li>Each booster can be used <b className="text-ink">once per season</b>, in the league stage or the playoffs.</li>
+            <li>There are <b className="text-ink">10 boosters</b>. Each can be used <b className="text-ink">once per season</b>, in the league stage or the playoffs.</li>
             <li><b className="text-ink">One booster per match.</b> It applies only to the next match and doesn&apos;t carry over.</li>
             <li>Pick it on My Team before the deadline; you can change or remove it until then.</li>
             <li>Not refunded if the match is abandoned.</li>
@@ -111,7 +146,6 @@ export default function Rules() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-muted">More boosters (Double Power, Triple Captain, Wild Card, Free Hit and others) may be added before the season.</p>
       </section>
 
       <Section id="points" title="📊 Points">
@@ -144,7 +178,7 @@ export default function Rules() {
       </Section>
 
       <p className="mt-6 text-center text-xs text-muted">
-        <Link href="/about" className="underline">About CRICSTAR 11</Link> · created by Sayan Datta
+        <Link href="/about" className="underline">About CRICSTAR 11</Link>
       </p>
     </div>
   );

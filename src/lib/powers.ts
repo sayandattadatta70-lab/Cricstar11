@@ -1,49 +1,90 @@
-// Super Powers and multipliers (owner-confirmed 15 Dec 2026). The numbers come from
-// the active rule version; this file only knows how they combine.
-export type Power = "foreign_2x" | "indian_2x" | "twelfth_man";
+// Boosters (owner-confirmed 15 Dec 2026): each once per season, one per match,
+// league and playoffs, no refund if a match is abandoned.
+import type { Role } from "./rules";
+
+export type Power =
+  | "double_power" | "triple_captain" | "wk_2x" | "batter_2x" | "bowler_2x"
+  | "foreign_2x" | "indian_2x" | "wild_card" | "free_hit" | "twelfth_man";
+
+export const POWERS: Power[] = [
+  "double_power", "triple_captain", "foreign_2x", "indian_2x", "wk_2x", "batter_2x", "bowler_2x",
+  "wild_card", "free_hit", "twelfth_man",
+];
+
+export const POWER_LABEL: Record<Power, string> = {
+  double_power: "Double Power",
+  triple_captain: "Triple Captain",
+  wk_2x: "Wicketkeeper 2X",
+  batter_2x: "Batter 2X",
+  bowler_2x: "Bowler 2X",
+  foreign_2x: "Overseas 2X",
+  indian_2x: "Indian Players 2X",
+  wild_card: "Wild Card",
+  free_hit: "Free Hit",
+  twelfth_man: "Secret 12TH MAN",
+};
+
+export const POWER_BLURB: Record<Power, string> = {
+  double_power: "Your whole XI scores double.",
+  triple_captain: "Your captain scores 3x instead of 2x.",
+  wk_2x: "Every wicketkeeper in your XI scores double.",
+  batter_2x: "Every batter in your XI scores double.",
+  bowler_2x: "Every bowler in your XI scores double.",
+  foreign_2x: "Every overseas player in your XI scores double.",
+  indian_2x: "Every Indian player in your XI scores double.",
+  wild_card: "Unlimited free changes before one match. Your new team stays.",
+  free_hit: "Unlimited free changes for one match. Your old team comes back after it.",
+  twelfth_man: "Pick one extra player outside your XI, free of credits, who scores double. Hidden from everyone until the match ends.",
+};
+
+export const POWER_ICON: Record<Power, string> = {
+  double_power: "⚡", triple_captain: "👑", wk_2x: "🧤", batter_2x: "🏏", bowler_2x: "🎯",
+  foreign_2x: "✈️", indian_2x: "IN", wild_card: "🃏", free_hit: "🎁", twelfth_man: "🤫",
+};
+
+/** Badge on a boosted player. Team-level boosters (Wild Card, Free Hit) have none. */
+export const POWER_SHORT: Record<Power, string> = {
+  double_power: "2X", triple_captain: "3X C", wk_2x: "WK 2X", batter_2x: "BAT 2X", bowler_2x: "BOWL 2X",
+  foreign_2x: "OS 2X", indian_2x: "IND 2X", wild_card: "", free_hit: "", twelfth_man: "12TH 2X",
+};
 
 export interface Multipliers {
   captain: number; viceCaptain: number;
+  double_power: number; triple_captain_captain: number;
+  wk_2x: number; batter_2x: number; bowler_2x: number;
   foreign_2x: number; indian_2x: number; twelfth_man: number;
   stacking: "multiply";
 }
 
-export const POWER_LABEL: Record<Power, string> = {
-  foreign_2x: "Foreign Player 2X",
-  indian_2x: "Indian Players 2X",
-  twelfth_man: "Secret 12TH MAN",
-};
-export const POWER_BLURB: Record<Power, string> = {
-  foreign_2x: "Every overseas player in your XI scores double.",
-  indian_2x: "Every Indian player in your XI scores double.",
-  twelfth_man: "Pick one extra player outside your XI, free of credits, who scores double. Hidden from everyone until the match ends.",
-};
+export interface Slot { isCaptain?: boolean; isViceCaptain?: boolean; isOverseas: boolean; role: Role; isTwelfthMan?: boolean }
 
-export const POWER_ICON: Record<Power, string> = { foreign_2x: "✈️", indian_2x: "🇮🇳", twelfth_man: "🤫" };
-export const POWER_SHORT: Record<Power, string> = { foreign_2x: "OS 2X", indian_2x: "IND 2X", twelfth_man: "12TH 2X" };
-
-/** Does this player get the booster's 2x? (The 12TH MAN is checked by id elsewhere.) */
-export function eligibleFor(power: Power | null, p: { isOverseas: boolean }): boolean {
-  if (power === "foreign_2x") return p.isOverseas;
-  if (power === "indian_2x") return !p.isOverseas;
-  return false;
+/** Does this booster boost this player? (The 12TH MAN is matched by id elsewhere.) */
+export function eligibleFor(power: Power | null, p: { isOverseas: boolean; role: Role }, isCaptain = false): boolean {
+  switch (power) {
+    case "double_power": return true;
+    case "triple_captain": return isCaptain;
+    case "wk_2x": return p.role === "WK";
+    case "batter_2x": return p.role === "BAT";
+    case "bowler_2x": return p.role === "BOWL";
+    case "foreign_2x": return p.isOverseas;
+    case "indian_2x": return !p.isOverseas;
+    default: return false;
+  }
 }
 
-export interface Slot { isCaptain?: boolean; isViceCaptain?: boolean; isOverseas: boolean; isTwelfthMan?: boolean }
-
-/** Multiplier on a player's event points. The Winning Team Bonus is never multiplied. */
+/** Multiplier on a player's event points. The winning-team bonus is never multiplied. */
 export function multiplierFor(slot: Slot, power: Power | null, m: Multipliers): number {
   if (slot.isTwelfthMan) return power === "twelfth_man" ? m.twelfth_man : 0;
   let x = 1;
-  if (slot.isCaptain) x *= m.captain;
+  if (slot.isCaptain) x *= power === "triple_captain" ? m.triple_captain_captain : m.captain;
   else if (slot.isViceCaptain) x *= m.viceCaptain;
-  if (power === "foreign_2x" && slot.isOverseas) x *= m.foreign_2x;
-  if (power === "indian_2x" && !slot.isOverseas) x *= m.indian_2x;
+  if (power && power !== "triple_captain" && eligibleFor(power, slot)) x *= m[power as "double_power"];
   return x;
 }
 
 /** Fantasy points for one player: boosted event points plus the unboosted winning-team bonus. */
 export function playerTotal(eventPoints: number, winningBonus: number, slot: Slot, power: Power | null, m: Multipliers) {
   const mult = multiplierFor(slot, power, m);
-  return { base: eventPoints, multiplier: mult, boosted: eventPoints * mult, bonus: mult > 0 ? winningBonus : 0, total: eventPoints * mult + (mult > 0 ? winningBonus : 0) };
+  const bonus = mult > 0 ? winningBonus : 0;
+  return { base: eventPoints, multiplier: mult, boosted: eventPoints * mult, bonus, total: eventPoints * mult + bonus };
 }

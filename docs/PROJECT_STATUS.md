@@ -119,3 +119,8 @@ WK/Bowler/Batter 2X, Overseas 2X, Wild Card, Free Hit, 12TH MAN). Tests: 47 pass
 - Rank ▲▼: `leaderboard_snapshots` + `take_points_snapshot(match, 'innings_1'|'final')` (Admin buttons now; scoring
   engine later); `league_standings` returns `movement`. Tests: 49 passing.
 - Declined: scraping unlicensed photos from Facebook/Instagram (copyright).
+- All 10 boosters (rule version 5), once each: Double Power, Triple Captain, Overseas 2X, Indian Players 2X,
+  Wicketkeeper/Batter/Bowler 2X, Wild Card (free changes, team stays), Free Hit (free changes for one match, old team
+  returns — baseline/current/match_teams skip a past Free Hit version), Secret 12TH MAN. Wild Card/Free Hit blocked
+  before Match 1. Each has its own animated theme and badge. Tests: 55 passing.
+- "Created by Sayan Datta" now appears only on the About page; elsewhere just "About".

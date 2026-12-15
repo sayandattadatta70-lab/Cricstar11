@@ -66,7 +66,7 @@ export default async function Profile() {
           📖 Full rules: team, substitutions, boosters, points →
         </a>
         <a href="/about" className="mt-2 block rounded-xl border border-line p-3 text-sm text-ink-2 hover:text-ink">
-          About CRICSTAR 11 · created by Sayan Datta →
+          ℹ️ About CRICSTAR 11 →
         </a>
         <form action="/auth/signout" method="post" className="mt-8">
           <button className="btn btn-ghost w-full">Sign out</button>
