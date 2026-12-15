@@ -73,3 +73,14 @@ _Last updated: 15 Dec 2026._
 - Scoring engine + CricketData.org poller + realtime updates (see DATA_SOURCES.md)
 - Super Powers, secret 12TH MAN, immutable lock snapshots
 - Match Centre, Stats Centre, analytics
+
+## 15 Dec 2026 — glass redesign, face cards, leagues (live)
+- **Stadium Night** glass theme: deep navy frosted panels, electric cyan, IPL gold (`src/app/globals.css`).
+- **Face cards**: 66 of 184 players have free-licensed Wikimedia Commons photos (CC, public domain, GODL-India),
+  each checked by eye, credited on the card with a link to the source page (`data/player_photos.psv`,
+  `scripts/generate-photo-migration.mjs`). 4 are marked "Check these" (KL Rahul, Rinku Singh, Bhuvneshwar Kumar,
+  Rasikh Dar). 118 show initials until an admin uploads a photo in Admin → Player photos (bucket `player-photos`, admin-only writes).
+- **Private leagues**: create, 6-letter invite code, WhatsApp/share link `/join/CODE`, season leaderboard.
+  Members-only RLS; joining only through `join_league`; points (`fantasy_teams.total_points`) only writable by the scoring engine.
+- Tests: 34 passing (PGlite runs all four migrations).
+- Next: Super Powers + 12TH MAN, scoring engine (points table for owner approval), CricketData.org poller.
