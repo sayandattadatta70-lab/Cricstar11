@@ -18,6 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <LoginButton next={next ?? "/"} />
         {error && <p className="mt-4 text-sm text-loss">Sign-in didn&apos;t complete. Please try again.</p>}
         <p className="mt-6 text-xs text-muted">Free to play. No entry fees or cash prizes.</p>
+        <p className="mt-2 text-xs text-muted"><a href="/privacy" className="underline">Privacy</a> · <a href="/terms" className="underline">Terms</a></p>
       </div>
     </div>
   );
