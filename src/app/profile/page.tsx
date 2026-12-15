@@ -23,7 +23,7 @@ export default async function Profile() {
           <label htmlFor="dn" className="text-sm text-ink-2">Display name (shown on leaderboards)</label>
           <div className="flex gap-2">
             <input id="dn" name="display_name" defaultValue={profile?.display_name ?? ""} maxLength={40} required
-              className="flex-1 rounded-xl border border-line bg-bg-2 px-3 py-2 outline-none focus:border-cyan" />
+              className="flex-1 input" />
             <button className="btn btn-gold">Save</button>
           </div>
         </form>

@@ -21,6 +21,10 @@ export interface PoolPlayer {
   creditBasis: string | null;
   franchiseCode: string;
   franchiseColor: string | null;
+  photo: string | null;
+  photoCredit: string | null;
+  photoLicense: string | null;
+  photoSource: string | null;
 }
 
 const MATCH_COLS = `id, match_number, venue, scheduled_start, status,
@@ -49,17 +53,20 @@ export async function getActiveRules(sb: SupabaseClient, tournamentId: string) {
 
 export async function getPool(sb: SupabaseClient, tournamentId: string, franchiseIds: string[]): Promise<PoolPlayer[]> {
   const { data, error } = await sb.from("tournament_players")
-    .select("credits, credit_basis, franchise:franchises(code, primary_color), player:players(id, display_name, primary_role, role_verified, is_overseas)")
+    .select("credits, credit_basis, franchise:franchises(code, primary_color), player:players(id, display_name, primary_role, role_verified, is_overseas, image_path, image_credit, image_license, image_source_url)")
     .eq("tournament_id", tournamentId).in("franchise_id", franchiseIds).eq("is_available", true)
     .not("acquisition", "in", "(released,unsold)");
   if (error) throw error;
   type Row = { credits: number; credit_basis: string | null;
     franchise: { code: string; primary_color: string | null };
-    player: { id: string; display_name: string; primary_role: Role; role_verified: boolean; is_overseas: boolean } };
+    player: { id: string; display_name: string; primary_role: Role; role_verified: boolean; is_overseas: boolean;
+      image_path: string | null; image_credit: string | null; image_license: string | null; image_source_url: string | null } };
   return ((data ?? []) as unknown as Row[]).map((r) => ({
     id: r.player.id, name: r.player.display_name, role: r.player.primary_role, roleVerified: r.player.role_verified,
     isOverseas: r.player.is_overseas, credits: Number(r.credits), creditBasis: r.credit_basis,
     franchiseCode: r.franchise.code, franchiseColor: r.franchise.primary_color,
+    photo: r.player.image_path, photoCredit: r.player.image_credit,
+    photoLicense: r.player.image_license, photoSource: r.player.image_source_url,
   })).sort((a, b) => b.credits - a.credits || a.name.localeCompare(b.name));
 }
 

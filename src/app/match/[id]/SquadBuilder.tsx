@@ -162,7 +162,7 @@ export default function SquadBuilder(props: Props) {
                   <button onClick={() => toggle(p)} disabled={locked}
                     className={`card flex w-full items-center gap-3 p-3 text-left transition-all ${
                       on ? "!border-gold shadow-[0_0_0_1px_var(--color-gold),0_0_24px_-6px_var(--color-gold)]" : why ? "opacity-55" : "hover:!border-cyan/50"}`}>
-                    <PlayerAvatar name={p.name} color={p.franchiseColor} size={44} />
+                    <PlayerAvatar name={p.name} color={p.franchiseColor} photo={p.photo} size={44} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{p.name}</p>
                       <p className="truncate text-xs text-ink-2">
@@ -204,7 +204,7 @@ export default function SquadBuilder(props: Props) {
           <ul className="mt-3 flex flex-col gap-2">
             {selected.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role)).map((p) => (
               <li key={p.id} className="card flex items-center gap-3 p-3">
-                <PlayerAvatar name={p.name} color={p.franchiseColor} size={40} />
+                <PlayerAvatar name={p.name} color={p.franchiseColor} photo={p.photo} size={40} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{p.name}</p>
                   <p className="text-xs text-ink-2">{p.franchiseCode} · {ROLE_LABEL[p.role]} · {p.credits.toFixed(1)} cr</p>

@@ -9,8 +9,9 @@ const ROUTES: [RegExp, string][] = [
   [/^\/tournaments\/[^/]+\/squads/, "pads"],
   [/^\/tournaments\/[^/]+/, "aerial"],
   [/^\/tournaments/, "trophy"],
+  [/^\/(leagues|join)/, "crowd-lights"],
   [/^\/profile/, "ball"],
-  [/^\/admin/, "crowd-lights"],
+  [/^\/admin/, "crowd"],
   [/^\/(privacy|terms)/, "crowd"],
   [/^\/$/, "fireworks"],
 ];
@@ -30,7 +31,7 @@ export default function BackgroundArt() {
         />
       </picture>
       {/* Dark overlay keeps cards and text readable */}
-      <div className="absolute inset-0 bg-gradient-to-b from-bg/35 via-bg/60 to-bg/90" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#040916]/30 via-[#06102a]/55 to-[#040916]/90" />
     </div>
   );
 }

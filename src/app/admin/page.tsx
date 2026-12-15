@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import { formatStart, listMatches } from "@/lib/data";
 import { getSessionUser } from "@/lib/supabase/server";
+import PhotoUploader, { type AdminPlayer } from "./PhotoUploader";
 
 const T = "ipl-2027";
 
@@ -43,11 +44,20 @@ export default async function Admin() {
   if (!profile?.is_admin) notFound();
   const { data: franchises } = await supabase.from("franchises").select("id, code, name").eq("tournament_id", T).order("code");
   const matches = await listMatches(supabase, T);
-  const field = "rounded-xl border border-line bg-bg-2 px-3 py-2 text-sm outline-none focus:border-cyan";
+  const field = "input text-sm";
+  const { data: tp } = await supabase.from("tournament_players")
+    .select("franchise:franchises(code, primary_color), player:players(id, display_name, image_path, image_verified)")
+    .eq("tournament_id", T);
+  type Row = { franchise: { code: string; primary_color: string | null };
+    player: { id: string; display_name: string; image_path: string | null; image_verified: boolean } };
+  const photoPlayers: AdminPlayer[] = ((tp ?? []) as unknown as Row[]).map((r) => ({
+    id: r.player.id, name: r.player.display_name, code: r.franchise.code, color: r.franchise.primary_color,
+    photo: r.player.image_path, verified: r.player.image_verified,
+  })).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-8">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">Admin · Fixtures</h1>
+      <h1 className="font-display text-3xl font-extrabold tracking-tight">Admin</h1>
       <p className="mt-2 text-sm text-ink-2">Add only officially announced fixtures. Every change is written to the audit log.</p>
 
       <form action={createMatch} className="card mt-6 grid gap-3 p-5 sm:grid-cols-2">
@@ -86,6 +96,8 @@ export default async function Admin() {
           </div>
         ))}
       </div>
+
+      <PhotoUploader players={photoPlayers} />
     </div>
   );
 }

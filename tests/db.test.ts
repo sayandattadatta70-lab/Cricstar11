@@ -12,6 +12,12 @@ create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant select, insert, update, delete on storage.objects to authenticated;
 `;
 const GRANTS = `
 grant usage on schema public to anon, authenticated;
@@ -44,6 +50,8 @@ beforeAll(async () => {
   await db.exec(readFileSync("supabase/migrations/20261214000001_foundation.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/20261215000001_harden_functions.sql", "utf8"));
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261215000002_player_photos.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261215000003_leagues.sql", "utf8"));
   await db.exec(GRANTS);
   await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
     ('${A}', 'a@gmail.com', '{"full_name":"Asha"}'), ('${B}', 'b@gmail.com', '{}'), ('${ADMIN}', 'admin@gmail.com', '{}');
@@ -141,3 +149,65 @@ describe("row level security", () => {
     expect(log.rows[0].n).toBe(1);
   });
 });
+
+describe("player photos", () => {
+  it("attaches 66 licensed photos with a credit and source page", async () => {
+    const r = await db.query<{ n: number; bad: number }>(`select count(*)::int as n,
+      count(*) filter (where image_license is null or image_source_url not like 'https://commons.wikimedia.org/wiki/File:%')::int as bad
+      from public.players where image_path is not null`);
+    expect(r.rows[0]).toEqual({ n: 66, bad: 0 });
+  });
+  it("lets only admins upload photos", async () => {
+    await expect(as(A, () => db.query("insert into storage.objects (bucket_id, name) values ('player-photos', 'x.jpg')"))).rejects.toThrow();
+    await as(ADMIN, () => db.query("insert into storage.objects (bucket_id, name) values ('player-photos', 'PLR-0001.jpg')"));
+  });
+});
+
+describe("private leagues", () => {
+  let leagueId = "";
+  let code = "";
+  it("creates a league with its owner as the first member", async () => {
+    leagueId = (await as(A, () => db.query<{ create_league: string }>("select public.create_league('ipl-2027', 'Office XI')"))).rows[0].create_league;
+    const l = await as(A, () => db.query<{ invite_code: string }>("select invite_code from public.leagues where id = $1", [leagueId]));
+    code = l.rows[0].invite_code;
+    expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+  });
+  it("hides the league from people who have not joined", async () => {
+    const r = await as(B, () => db.query("select * from public.leagues where id = $1", [leagueId]));
+    expect(r.rows).toHaveLength(0);
+    const s = await as(B, () => db.query("select * from public.league_standings($1)", [leagueId]));
+    expect(s.rows).toHaveLength(0);
+  });
+  it("blocks joining by writing to the table directly", async () => {
+    await expect(as(B, () => db.query("insert into public.league_members (league_id, user_id) values ($1, $2)", [leagueId, B]))).rejects.toThrow();
+  });
+  it("previews and joins by code, case-insensitive, only once", async () => {
+    const p = await as(B, () => db.query<{ name: string; member_count: number }>("select * from public.preview_league($1)", [code.toLowerCase()]));
+    expect(p.rows[0].name).toBe("Office XI");
+    await as(B, () => db.query("select public.join_league($1)", [` ${code.toLowerCase()} `]));
+    await as(B, () => db.query("select public.join_league($1)", [code]));
+    const m = await as(B, () => db.query("select * from public.league_members where league_id = $1", [leagueId]));
+    expect(m.rows).toHaveLength(2);
+  });
+  it("rejects a wrong code and a signed-out caller", async () => {
+    await expect(as(B, () => db.query("select public.join_league('ZZZZZZ')"))).rejects.toThrow(/No league/);
+    await expect(as(null, () => db.query("select public.create_league('ipl-2027', 'Ghosts')"))).rejects.toThrow(/Sign in/);
+  });
+  it("ranks members by points, and members cannot change points", async () => {
+    await db.exec(`update public.fantasy_teams set total_points = 87.5 where user_id = '${A}'`);
+    await db.exec(`update public.matches set status = 'completed' where id = '${matchId}'`);
+    const s = await as(B, () => db.query<{ user_id: string; total_points: string; rank: string; matches_played: string }>(
+      "select * from public.league_standings($1)", [leagueId]));
+    expect(s.rows.map((r) => [r.user_id, Number(r.total_points), Number(r.rank)])).toEqual([[A, 87.5, 1], [B, 0, 2]]);
+    await as(A, () => db.query(`update public.fantasy_teams set total_points = 999 where user_id = '${A}'`));
+    const t = await db.query<{ total_points: string }>(`select total_points from public.fantasy_teams where user_id = '${A}'`);
+    expect(Number(t.rows[0].total_points)).toBe(87.5);
+  });
+  it("lets a member leave, but not the owner", async () => {
+    await as(A, () => db.query("delete from public.league_members where league_id = $1 and user_id = $2", [leagueId, A]));
+    await as(B, () => db.query("delete from public.league_members where league_id = $1 and user_id = $2", [leagueId, B]));
+    const m = await db.query<{ user_id: string }>("select user_id from public.league_members where league_id = $1", [leagueId]);
+    expect(m.rows.map((r) => r.user_id)).toEqual([A]);
+  });
+});
+
