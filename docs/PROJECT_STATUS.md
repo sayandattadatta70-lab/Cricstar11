@@ -87,3 +87,11 @@ _Last updated: 15 Dec 2026._
 - Photos: 71 licensed (5 more found by searching Commons directly), all cut out to head-and-shoulders on team colours
   (Admin → Cut-out faces; originals kept in `image_original_url`). 113 players get a team-style card (role icon, initials, team colours).
   For review: KL Rahul, Rinku Singh, Bhuvneshwar Kumar, Rasikh Dar, Krunal Pandya, Ryan Rickelton, Tilak Varma.
+
+## Super Powers and the secret 12TH MAN (live, 15 Dec)
+Owner rules: Foreign 2X, Indian 2X and 12TH MAN each once per season, league matches only; captain 2x, VC 1.5x;
+boosts multiply (overseas captain + Foreign 2X = 4x); 12TH MAN exactly 2x, outside the XI, no credits.
+Claude's defaults (in rule version 2, changeable): one power per match; abandoned match returns the power.
+12TH MAN stored in `fantasy_team_twelfth_man` (owner-only RLS, no admin access, never in the audit log),
+revealed to league-mates by `twelfth_man_reveals` only after the match is marked completed.
+Admin sets each fixture's stage (League / Qualifier 1 / Eliminator / Qualifier 2 / Final). Tests: 45 passing.

@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
-import { formatStart, listMatches } from "@/lib/data";
+import { formatStart, listMatches, STAGE_LABEL, type Stage } from "@/lib/data";
 import { getSessionUser } from "@/lib/supabase/server";
 import CutoutTool, { type CutoutPlayer } from "./CutoutTool";
 import PhotoUploader, { type AdminPlayer } from "./PhotoUploader";
@@ -27,6 +27,7 @@ async function createMatch(formData: FormData) {
     team2_id: team2,
     venue: String(formData.get("venue") ?? "").trim() || null,
     scheduled_start: new Date(`${local}:00+05:30`).toISOString(),
+    stage: String(formData.get("stage") ?? "league"),
   });
   if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
@@ -35,7 +36,9 @@ async function createMatch(formData: FormData) {
 async function setStatus(formData: FormData) {
   "use server";
   const { supabase } = await requireAdmin();
-  const { error } = await supabase.from("matches").update({ status: String(formData.get("status")) }).eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("matches")
+    .update({ status: String(formData.get("status")), stage: String(formData.get("stage")) })
+    .eq("id", String(formData.get("id")));
   if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
 }
@@ -81,6 +84,11 @@ export default async function Admin() {
         <label className="flex flex-col gap-1 text-sm">Match number
           <input type="number" name="number" min={1} className={field} />
         </label>
+        <label className="flex flex-col gap-1 text-sm sm:col-span-2">Stage (powers work in league matches only)
+          <select name="stage" defaultValue="league" className={field}>
+            {(Object.keys(STAGE_LABEL) as Stage[]).map((st) => <option key={st} value={st}>{STAGE_LABEL[st]}</option>)}
+          </select>
+        </label>
         <label className="flex flex-col gap-1 text-sm sm:col-span-2">Venue
           <input name="venue" className={field} placeholder="As officially announced" />
         </label>
@@ -91,11 +99,14 @@ export default async function Admin() {
         {matches.map((m) => (
           <div key={m.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
-              <p className="font-semibold">{m.match_number ? `#${m.match_number} · ` : ""}{m.team1.code} vs {m.team2.code}</p>
+              <p className="font-semibold">{m.match_number ? `#${m.match_number} · ` : ""}{m.team1.code} vs {m.team2.code}{m.stage !== "league" ? ` · ${STAGE_LABEL[m.stage]}` : ""}</p>
               <p className="text-xs text-ink-2">{formatStart(m.scheduled_start)}{m.venue ? ` · ${m.venue}` : ""}</p>
             </div>
             <form action={setStatus} className="flex items-center gap-2">
               <input type="hidden" name="id" value={m.id} />
+              <select name="stage" defaultValue={m.stage} className={field} aria-label="Stage">
+                {(Object.keys(STAGE_LABEL) as Stage[]).map((st) => <option key={st} value={st}>{STAGE_LABEL[st]}</option>)}
+              </select>
               <select name="status" defaultValue={m.status} className={field}>
                 {["upcoming", "live", "completed", "abandoned"].map((s) => <option key={s}>{s}</option>)}
               </select>

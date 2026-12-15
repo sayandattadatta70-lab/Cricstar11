@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/supabase/server";
+import { POWER_BLURB, POWER_LABEL, type Power } from "@/lib/powers";
 
 async function rename(formData: FormData) {
   "use server";
@@ -12,7 +13,9 @@ async function rename(formData: FormData) {
 }
 
 export default async function Profile() {
-  const { profile } = await getSessionUser();
+  const { profile, supabase } = await getSessionUser();
+  const { data: powers } = await supabase.rpc("my_powers", { p_tournament_id: "ipl-2027" });
+  const rows = (powers ?? []) as { power: Power; allowed: number; used: number }[];
   return (
     <div className="mx-auto max-w-xl px-5 py-8">
       <h1 className="font-display text-3xl font-extrabold tracking-tight">Profile</h1>
@@ -27,6 +30,23 @@ export default async function Profile() {
             <button className="btn btn-gold">Save</button>
           </div>
         </form>
+        <h2 className="mt-8 font-display text-lg font-bold">IPL 2027 Super Powers</h2>
+        <p className="text-xs text-ink-2">Once each per season, league matches only. Turn one on when you save a team.</p>
+        <ul className="mt-3 grid gap-2">
+          {rows.map((r) => {
+            const left = Math.max(0, r.allowed - r.used);
+            return (
+              <li key={r.power} className={`flex items-center gap-3 rounded-xl border border-line p-3 ${left ? "" : "opacity-50"}`}>
+                <span className="text-xl" aria-hidden>{r.power === "twelfth_man" ? "🤫" : "⚡"}</span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">{POWER_LABEL[r.power]}</span>
+                  <span className="block text-xs text-ink-2">{POWER_BLURB[r.power]}</span>
+                </span>
+                <span className={`num ${left ? "text-gold" : "text-ink-2"}`}>{left ? "Ready" : "Used"}</span>
+              </li>
+            );
+          })}
+        </ul>
         <form action="/auth/signout" method="post" className="mt-8">
           <button className="btn btn-ghost w-full">Sign out</button>
         </form>

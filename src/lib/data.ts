@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Role, SquadRules } from "./rules";
 
+export type Stage = "league" | "qualifier_1" | "eliminator" | "qualifier_2" | "final";
+export const STAGE_LABEL: Record<Stage, string> = {
+  league: "League", qualifier_1: "Qualifier 1", eliminator: "Eliminator", qualifier_2: "Qualifier 2", final: "Final",
+};
 export interface Franchise { id: string; code: string; name: string; primary_color: string | null }
 export interface Match {
   id: string;
@@ -8,6 +12,7 @@ export interface Match {
   venue: string | null;
   scheduled_start: string;
   status: "upcoming" | "live" | "completed" | "abandoned";
+  stage: Stage;
   team1: Franchise;
   team2: Franchise;
 }
@@ -27,7 +32,7 @@ export interface PoolPlayer {
   photoSource: string | null;
 }
 
-const MATCH_COLS = `id, match_number, venue, scheduled_start, status,
+const MATCH_COLS = `id, match_number, venue, scheduled_start, status, stage,
   team1:franchises!matches_team1_id_fkey(id, code, name, primary_color),
   team2:franchises!matches_team2_id_fkey(id, code, name, primary_color)`;
 
