@@ -12,15 +12,21 @@ export interface FacePlayer {
 
 export default function FaceCard({ p, compact = false }: { p: FacePlayer; compact?: boolean }) {
   const c = p.franchiseColor ?? "#2de2ff";
+  const isCutout = !!p.photo?.includes("/player-photos/cutouts/");
   const initials = p.name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <figure className="card group overflow-hidden p-0" style={{ borderColor: `${c}55` }}>
       <div className="relative aspect-[4/5] overflow-hidden"
-        style={{ background: `radial-gradient(120% 80% at 50% 0%, ${c}66, #0a1530 70%)` }}>
+        style={{ background: `radial-gradient(90% 70% at 50% 35%, ${c}cc, ${c}55 45%, #0a1530 85%), linear-gradient(180deg, ${c}33, #040916)` }}>
+        {isCutout && (
+          <div aria-hidden className="absolute inset-0 opacity-30"
+            style={{ backgroundImage: `repeating-linear-gradient(135deg, ${c}55 0 2px, transparent 2px 14px)` }} />
+        )}
         {p.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={p.photo} alt={p.name} loading="lazy" decoding="async" referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-105" />
+            className={`relative h-full w-full transition-transform duration-500 group-hover:scale-105 ${
+              isCutout ? "object-contain object-bottom drop-shadow-[0_8px_18px_rgba(0,0,0,.55)]" : "object-cover object-[50%_18%]"}`} />
         ) : (
           <div className="flex h-full items-center justify-center font-display text-5xl font-extrabold text-white/80">{initials}</div>
         )}

@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import { formatStart, listMatches } from "@/lib/data";
 import { getSessionUser } from "@/lib/supabase/server";
+import CutoutTool, { type CutoutPlayer } from "./CutoutTool";
 import PhotoUploader, { type AdminPlayer } from "./PhotoUploader";
 
 const T = "ipl-2027";
@@ -50,6 +51,13 @@ export default async function Admin() {
     .eq("tournament_id", T);
   type Row = { franchise: { code: string; primary_color: string | null };
     player: { id: string; display_name: string; image_path: string | null; image_verified: boolean } };
+  const { data: originals } = await supabase.from("players")
+    .select("id, display_name, image_original_url, image_license, image_path")
+    .not("image_original_url", "is", null).order("display_name");
+  const cutoutPlayers: CutoutPlayer[] = (originals ?? []).map((p) => ({
+    id: p.id, name: p.display_name, original: p.image_original_url!, license: p.image_license,
+    done: String(p.image_path ?? "").includes("/player-photos/cutouts/"),
+  }));
   const photoPlayers: AdminPlayer[] = ((tp ?? []) as unknown as Row[]).map((r) => ({
     id: r.player.id, name: r.player.display_name, code: r.franchise.code, color: r.franchise.primary_color,
     photo: r.player.image_path, verified: r.player.image_verified,
@@ -98,6 +106,7 @@ export default async function Admin() {
       </div>
 
       <PhotoUploader players={photoPlayers} />
+      <CutoutTool players={cutoutPlayers} />
     </div>
   );
 }

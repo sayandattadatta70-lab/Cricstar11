@@ -10,7 +10,8 @@ export default function PlayerAvatar({ name, color, photo, size = 40 }: {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
-        className="shrink-0 rounded-full bg-card object-cover object-[50%_18%]" style={ring} />
+        className="shrink-0 rounded-full object-cover object-[50%_18%]"
+        style={{ ...ring, background: `radial-gradient(circle at 50% 35%, ${c}, ${c}55 70%)` }} />
     );
   }
   return (

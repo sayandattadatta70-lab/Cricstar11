@@ -34,7 +34,7 @@ export default function PhotoUploader({ players }: { players: AdminPlayer[] }) {
     const url = sb.storage.from("player-photos").getPublicUrl(path).data.publicUrl;
     const { error } = await sb.from("players").update({
       image_path: url, image_credit: credit.trim() || "Uploaded by admin", image_license: "Used with permission",
-      image_source_url: null, image_verified: true,
+      image_source_url: null, image_original_url: null, image_verified: true,
     }).eq("id", picked.id);
     setBusy(false);
     if (error) return setMsg(error.message);

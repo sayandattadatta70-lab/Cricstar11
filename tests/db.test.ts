@@ -52,6 +52,7 @@ beforeAll(async () => {
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/20261215000002_player_photos.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/20261215000003_leagues.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261215000004_photo_cutouts.sql", "utf8"));
   await db.exec(GRANTS);
   await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
     ('${A}', 'a@gmail.com', '{"full_name":"Asha"}'), ('${B}', 'b@gmail.com', '{}'), ('${ADMIN}', 'admin@gmail.com', '{}');
