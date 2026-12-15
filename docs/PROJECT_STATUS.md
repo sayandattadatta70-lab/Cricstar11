@@ -84,3 +84,6 @@ _Last updated: 15 Dec 2026._
   Members-only RLS; joining only through `join_league`; points (`fantasy_teams.total_points`) only writable by the scoring engine.
 - Tests: 34 passing (PGlite runs all four migrations).
 - Next: Super Powers + 12TH MAN, scoring engine (points table for owner approval), CricketData.org poller.
+- Photos: 71 licensed (5 more found by searching Commons directly), all cut out to head-and-shoulders on team colours
+  (Admin → Cut-out faces; originals kept in `image_original_url`). 113 players get a team-style card (role icon, initials, team colours).
+  For review: KL Rahul, Rinku Singh, Bhuvneshwar Kumar, Rasikh Dar, Krunal Pandya, Ryan Rickelton, Tilak Varma.
