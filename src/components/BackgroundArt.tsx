@@ -23,13 +23,13 @@ export default function BackgroundArt() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <picture>
-        <source media="(max-width: 768px)" srcSet={`/bg/${name}-sm.webp`} />
+        <source media="(max-width: 768px)" srcSet={`/bg-lit/${name}-sm.webp`} />
         <img
-          src={`/bg/${name}.webp`}
+          src={`/bg-lit/${name}.webp`}
           alt=""
           decoding="async"
           className="bg-drift h-full w-full object-cover opacity-[0.72]"
-          style={{ filter: "brightness(1.18) saturate(1.08)" }}
+          fetchPriority="high"
         />
       </picture>
       {/* Lighter overlay than before: the art shows through, text stays readable */}

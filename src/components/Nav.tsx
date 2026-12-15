@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const ICONS: Record<string, string> = {
   home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -21,26 +22,30 @@ function Icon({ name }: { name: string }) {
 }
 
 export default function Nav({ isAdmin }: { isAdmin: boolean }) {
-  const path = usePathname();
-  if (path.startsWith("/login")) return null;
+  const real = usePathname();
+  // Highlight the tapped tab immediately, before the next screen arrives.
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => setPending(null), [real]);
+  if (real.startsWith("/login")) return null;
+  const path = pending ?? real;
   const items = [
     { href: "/", label: "Home", icon: "home" },
     { href: "/team", label: "My Team", icon: "shirt" },
-    { href: "/tournaments/ipl-2027", label: "Fixtures", icon: "calendar" },
+    { href: "/tournaments", label: "Tournaments", icon: "trophy" },
     { href: "/leagues", label: "Leagues", icon: "users" },
     { href: "/profile", label: "Profile", icon: "user" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "shield" }] : []),
   ];
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) && !(href === "/tournaments" && path.startsWith("/tournaments/")));
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col glass-strong border-r border-line p-5 md:flex">
-        <p className="mono mb-6 mt-12 text-[11px] text-muted">● ipl 2027</p>
+        <p className="mono mb-6 mt-12 text-[11px] text-muted">● fantasy cricket</p>
         <nav className="flex flex-col gap-1">
           {items.map((it) => (
-            <Link key={it.href} href={it.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+            <Link key={it.href} href={it.href} onClick={() => setPending(it.href)}
+              className={`press flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                 active(it.href) ? "bg-white/[.07] text-ink glow-cyan" : "text-ink-2 hover:bg-white/[.05] hover:text-ink"}`}>
               <span className={active(it.href) ? "text-cyan" : ""}><Icon name={it.icon} /></span>
               {it.label}
@@ -54,8 +59,8 @@ export default function Nav({ isAdmin }: { isAdmin: boolean }) {
       </aside>
       <nav className="fixed inset-x-0 bottom-0 z-30 flex glass-strong border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
         {items.map((it) => (
-          <Link key={it.href} href={it.href}
-            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] ${active(it.href) ? "text-cyan" : "text-ink-2"}`}>
+          <Link key={it.href} href={it.href} onClick={() => setPending(it.href)}
+            className={`press flex flex-1 flex-col items-center gap-1 py-2.5 text-[10.5px] ${active(it.href) ? "text-cyan" : "text-ink-2"}`}>
             <Icon name={it.icon} />
             {it.label}
           </Link>

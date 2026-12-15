@@ -41,13 +41,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 md:grid-cols-[1.05fr_1fr] md:pb-24 md:pt-24">
           <div>
             <p className="mono lp-in inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.03] px-3 py-1 text-[11px] text-ink-2" style={{ animationDelay: ".05s" }}>
-              <span className="dot" /> season-long fantasy / 10 teams · one xi
+              <span className="dot" /> season-long fantasy / one xi · every big tournament
             </p>
             <h1 className="lp-in mt-6 text-[3.4rem] font-semibold leading-[.95] tracking-[-.035em] sm:text-7xl" style={{ animationDelay: ".15s" }}>
               Own the <span className="serif-i text-gold">season.</span>
             </h1>
             <p className="lp-in mt-6 max-w-md text-base leading-relaxed text-ink-2 sm:text-lg" style={{ animationDelay: ".28s" }}>
-              Pick one XI for the whole IPL. Spend 120 substitutions wisely, time your boosters, and settle it with your friends in a private league.
+              Pick one XI for a whole tournament, IPL 2027 first and the World Cups next. Spend 120 substitutions wisely, time your boosters, and settle it with your friends in a private league.
             </p>
             <div id="play" className="lp-in mt-2 max-w-sm scroll-mt-24" style={{ animationDelay: ".4s" }}>
               <LoginButton next={nextPath} />

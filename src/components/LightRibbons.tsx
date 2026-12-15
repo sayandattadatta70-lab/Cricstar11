@@ -25,7 +25,7 @@ export default function LightRibbons({ className = "" }: { className?: string })
       ctx.globalCompositeOperation = "lighter";
       const step = Math.max(10, w / 90);
       for (const r of RIBBONS) {
-        const N = 34;
+        const N = 18;
         for (let i = 0; i < N; i++) {
           const k = i / (N - 1) - .5;
           const edge = 1 - Math.abs(k * 2);
@@ -53,7 +53,9 @@ export default function LightRibbons({ className = "" }: { className?: string })
       ctx.globalCompositeOperation = "source-over";
     };
     const start = performance.now();
-    const loop = (now: number) => { if (visible) draw((now - start) / 1000); raf = requestAnimationFrame(loop); };
+    let lastT = 0;
+    // ~30 fps is plenty for slow light, and halves the work on phones.
+    const loop = (now: number) => { if (visible && now - lastT > 32) { lastT = now; draw((now - start) / 1000); } raf = requestAnimationFrame(loop); };
     resize();
     if (reduce) draw(4); else raf = requestAnimationFrame(loop);
     const ro = new ResizeObserver(() => { resize(); if (reduce) draw(4); });

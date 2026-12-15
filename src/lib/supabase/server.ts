@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -17,7 +18,8 @@ export async function createClient() {
   });
 }
 
-export async function getSessionUser() {
+// Cached per request: the layout and the page share one auth check and one profile read.
+export const getSessionUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { supabase, user: null, profile: null };
@@ -27,4 +29,4 @@ export async function getSessionUser() {
     .eq("id", data.user.id)
     .single();
   return { supabase, user: data.user, profile };
-}
+});

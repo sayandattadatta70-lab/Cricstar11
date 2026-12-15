@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { friendly } from "@/lib/leagues";
@@ -9,6 +10,7 @@ async function join(formData: FormData) {
   const code = String(formData.get("code"));
   const { data, error } = await supabase.rpc("join_league", { p_code: code });
   if (error) redirect(`/join/${encodeURIComponent(code)}?error=${encodeURIComponent(friendly(error.message))}`);
+  revalidatePath("/", "layout");
   redirect(`/leagues/${data}`);
 }
 

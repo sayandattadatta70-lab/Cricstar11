@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { friendly, myLeagues } from "@/lib/leagues";
@@ -8,6 +9,7 @@ async function create(formData: FormData) {
   const { supabase } = await getSessionUser();
   const { data, error } = await supabase.rpc("create_league", { p_tournament_id: "ipl-2027", p_name: String(formData.get("name") ?? "") });
   if (error) redirect(`/leagues?error=${encodeURIComponent(friendly(error.message))}`);
+  revalidatePath("/", "layout");
   redirect(`/leagues/${data}?new=1`);
 }
 

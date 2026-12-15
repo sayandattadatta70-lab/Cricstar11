@@ -50,13 +50,21 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.10),
     inset 0 0 0 1px rgba(255, 255, 255, 0.02),
     0 18px 40px -20px rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .glass-strong {
-  background: rgba(6, 13, 34, 0.72);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: rgba(6, 13, 34, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+/* Phones and tablets: dozens of blurred cards make scrolling and taps sluggish.
+   Use a slightly denser tint instead of a live blur; it looks almost the same over the dark art. */
+@media (max-width: 1024px), (pointer: coarse) {
+  .card, .glass {
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    background: linear-gradient(160deg, rgba(34, 62, 130, 0.55), rgba(10, 21, 48, 0.8) 55%, rgba(6, 13, 32, 0.86));
+  }
 }
 .text-grad {
   background: linear-gradient(90deg, var(--color-ink), var(--color-cyan));
@@ -104,7 +112,7 @@ body {
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .35s ease both; }
 @keyframes drift { from { transform: scale(1.06) translate3d(0,0,0); } to { transform: scale(1.12) translate3d(-1%,-1%,0); } }
-.bg-drift { animation: drift 40s ease-in-out infinite alternate; transform-origin: center; }
+.bg-drift { transform: scale(1.04); }
 @media (prefers-reduced-motion: reduce) { .rise, .bg-drift { animation: none; } .btn:active { transform: none; } }
 
 /* ------------------------------------------------------------ booster themes
@@ -283,7 +291,6 @@ body {
   border-radius: 1.25rem; border: 1px solid rgba(255,255,255,.08);
   background: linear-gradient(180deg, rgba(14,24,48,.82), rgba(6,11,26,.9));
   box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 40px 90px -40px rgba(45,226,255,.35);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .lp-in { animation: lp-in 1s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes lp-in { from { opacity: 0; transform: translateY(14px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
@@ -296,8 +303,27 @@ body {
   .sr { opacity: 1; transform: none; filter: none; transition: none; }
 }
 
-.hero-backdrop img { filter: saturate(1.15) brightness(1.6) contrast(1.08); }
 
 
 
 
+
+
+/* ------------------------------------------------------------ speed: instant feedback */
+/* Every tappable thing reacts the moment a finger lands, not when the next page arrives. */
+.press { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s ease, opacity .12s ease, background-color .15s; }
+.press:active { transform: scale(.96); opacity: .85; }
+a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tcard img { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.press:hover .tcard img { transform: scale(1.05); }
+.sk { border-radius: .6rem; background: linear-gradient(90deg, rgba(143,184,255,.07) 25%, rgba(143,184,255,.15) 37%, rgba(143,184,255,.07) 63%); background-size: 400% 100%; animation: sk 1.2s ease infinite; }
+@keyframes sk { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+
+/* ------------------------------------------------------------ landing hero: live slow-zoom reel */
+.hero-shot { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; will-change: opacity; }
+.hero-shot.on { opacity: 1; }
+.hero-shot.on.out { opacity: 0; }
+.hero-shot img { width: 100%; height: 100%; object-fit: cover; transform: scale(1); will-change: transform; }
+.hero-shot.on img { animation: hero-zoom var(--zoom, 9s) linear forwards; }
+@keyframes hero-zoom { from { transform: scale(1) translate3d(0,0,0); } to { transform: scale(1.22) translate3d(var(--dx, -2%), var(--dy, -1%), 0); } }
+@media (prefers-reduced-motion: reduce) { .hero-shot.on img { animation: none; } .press:active { transform: none; } }
