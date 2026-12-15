@@ -7,14 +7,15 @@ Original AI artwork generated with Google Gemini on 15 Dec 2026, from owner-appr
 
 | Screen | Image |
 |---|---|
-| Login, Privacy, Terms | stadium |
+| Login | stadium |
+| Privacy, Terms | crowd |
 | Home | fireworks |
 | Tournaments | trophy |
-| Fixtures | crowd-lights |
+| Fixtures | aerial |
 | Squads & credits | pads |
 | Squad builder | stumps |
 | Profile | ball |
-| Admin | crowd |
+| Admin | crowd-lights |
 
 Shown at 55% opacity under a dark gradient (`src/components/BackgroundArt.tsx`), with a slow drift that turns off for reduced-motion users.
 

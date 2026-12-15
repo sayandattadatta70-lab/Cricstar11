@@ -7,11 +7,11 @@ const ROUTES: [RegExp, string][] = [
   [/^\/login/, "stadium"],
   [/^\/match\//, "stumps"],
   [/^\/tournaments\/[^/]+\/squads/, "pads"],
-  [/^\/tournaments\/[^/]+/, "crowd-lights"],
+  [/^\/tournaments\/[^/]+/, "aerial"],
   [/^\/tournaments/, "trophy"],
   [/^\/profile/, "ball"],
-  [/^\/admin/, "crowd"],
-  [/^\/(privacy|terms)/, "stadium"],
+  [/^\/admin/, "crowd-lights"],
+  [/^\/(privacy|terms)/, "crowd"],
   [/^\/$/, "fireworks"],
 ];
 
