@@ -1,18 +1,29 @@
-import BoosterIcon from "@/components/BoosterIcon";
+import { createClient as createAnon } from "@supabase/supabase-js";
+import CricketBall from "@/components/CricketBall";
+import EnterLink from "@/components/EnterLink";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import InstallApp from "@/components/InstallApp";
 import LightRibbons from "@/components/LightRibbons";
 import Reveal from "@/components/Reveal";
-import LoginButton from "./LoginButton";
+import SeamDivider from "@/components/SeamDivider";
+import { T_ART, T_LINE, T_STATUS, isPlayable, type Tournament } from "@/lib/tournaments";
 
-// The landing page: what everyone sees before signing in.
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
-  const { next, error } = await searchParams;
-  const nextPath = next ?? "/";
+export const metadata = { title: "CRICSTAR 11 · Season-long fantasy cricket" };
+
+// The front page everyone lands on: every tournament we run. Picking one opens that tournament's own page.
+export default async function FrontPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
+  const sb = createAnon(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { data } = await sb.from("tournaments").select("id, name, format, season, status, starts_on, ends_on").order("sort_order");
+  const tournaments = (data ?? []) as Tournament[];
+  const featured = tournaments.find((t) => t.status === "active") ?? tournaments.find(isPlayable);
+  const href = (id: string) => `/play/${id}${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+  const others = tournaments.filter((t) => t.id !== featured?.id);
+
   return (
     <div className="lp relative min-h-dvh overflow-x-hidden bg-[#03060f] text-ink">
       {/* ------------------------------------------------ top bar */}
-      <header className="sticky top-0 z-30 border-b border-white/[.06] bg-[#03060f]/70 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/[.06] bg-[#03060f]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <a href="#top" className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -20,177 +31,151 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <span className="font-display text-sm font-extrabold tracking-wide">CRICSTAR <span className="text-gold">11</span></span>
           </a>
           <nav className="hidden items-center gap-6 text-xs text-ink-2 sm:flex">
+            <a href="#tournaments" className="hover:text-ink">Tournaments</a>
             <a href="#how" className="hover:text-ink">How it works</a>
-            <a href="#boosters" className="hover:text-ink">Boosters</a>
-            <a href="#leagues" className="hover:text-ink">Leagues</a>
             <a href="/rules" className="hover:text-ink">Rules</a>
           </nav>
-          <div className="flex items-center gap-3">
-            <span className="mono hidden items-center gap-1.5 text-[11px] text-ink-2 md:inline-flex"><span className="dot" /> ipl 2027 · private beta</span>
-            <a href="#play" className="rounded-full bg-gold px-3.5 py-1.5 text-xs font-bold text-[#1d1402] shadow-[0_0_24px_-6px_rgba(253,194,55,.8)] hover:brightness-110">Play free</a>
-          </div>
+          {featured && (
+            <EnterLink href={href(featured.id)} className="press rounded-full bg-gold px-3.5 py-1.5 text-xs font-bold text-[#1d1402] shadow-[0_0_24px_-6px_rgba(253,194,55,.8)] hover:brightness-110">
+              Play now
+            </EnterLink>
+          )}
         </div>
       </header>
 
-      {/* ------------------------------------------------ hero */}
-      <section id="top" className="relative">
-        <HeroBackdrop />
-        <div className="absolute inset-0 [mask-image:linear-gradient(180deg,transparent,#000_18%,#000_75%,transparent)]">
-          <LightRibbons />
-        </div>
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 md:grid-cols-[1.05fr_1fr] md:pb-24 md:pt-24">
-          <div>
-            <p className="mono lp-in inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.03] px-3 py-1 text-[11px] text-ink-2" style={{ animationDelay: ".05s" }}>
-              <span className="dot" /> season-long fantasy / one xi · every big tournament
-            </p>
-            <h1 className="lp-in mt-6 text-[3.4rem] font-semibold leading-[.95] tracking-[-.035em] sm:text-7xl" style={{ animationDelay: ".15s" }}>
-              Own the <span className="serif-i text-gold">season.</span>
-            </h1>
-            <p className="lp-in mt-6 max-w-md text-base leading-relaxed text-ink-2 sm:text-lg" style={{ animationDelay: ".28s" }}>
-              Pick one XI for a whole tournament, IPL 2027 first and the World Cups next. Spend 120 substitutions wisely, time your boosters, and settle it with your friends in a private league.
-            </p>
-            <div id="play" className="lp-in mt-2 max-w-sm scroll-mt-24" style={{ animationDelay: ".4s" }}>
-              <LoginButton next={nextPath} />
-              {error && <p className="mt-3 text-sm text-loss">Sign-in didn&apos;t complete. Please try again.</p>}
-              <div className="mt-3 flex items-center gap-3"><InstallApp compact /></div>
-              <p className="mono mt-4 text-[11px] text-muted">free to play · no entry fees · no cash prizes</p>
-            </div>
+      {/* ------------------------------------------------ hero: cinematic reel */}
+      <section id="top" className="relative flex min-h-[86vh] items-end">
+        <HeroBackdrop shots={["celebration", "trophy-gold", "rain", "ball", "fireworks", "stadium", "aerial"]} />
+        <div className="absolute inset-0 opacity-70 [mask-image:linear-gradient(180deg,transparent,#000_30%,#000_70%,transparent)]"><LightRibbons /></div>
+        <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-28 md:pb-24">
+          <p className="mono lp-in inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1 text-[11px] text-ink-2" style={{ animationDelay: ".05s" }}>
+            <span className="dot" /> season-long fantasy cricket · free with friends
+          </p>
+          <h1 className="lp-in mt-6 max-w-3xl text-[3.3rem] font-semibold leading-[.95] tracking-[-.035em] sm:text-7xl md:text-8xl" style={{ animationDelay: ".15s" }}>
+            Every big tournament.<br /><span className="serif-i text-gold">One XI.</span>
+          </h1>
+          <p className="lp-in mt-6 max-w-lg text-base leading-relaxed text-ink-2 sm:text-lg" style={{ animationDelay: ".28s" }}>
+            World Cups, the Champions Trophy, the Big Bash and the IPL. Pick a tournament, build one team for its whole season, and beat your friends in a private league.
+          </p>
+          <div className="lp-in mt-8 flex flex-wrap items-center gap-3" style={{ animationDelay: ".4s" }}>
+            {featured && (
+              <EnterLink href={href(featured.id)} className="press btn rounded-full bg-gold px-6 py-3.5 text-base font-bold text-[#1d1402] shadow-[0_12px_40px_-12px_rgba(253,194,55,.9)]">
+                Play {featured.name.replace("Indian Premier League", "IPL")} →
+              </EnterLink>
+            )}
+            <a href="#tournaments" className="press btn btn-ghost rounded-full px-6 py-3.5 text-base">All tournaments</a>
           </div>
-
-          {/* Product preview: a team card */}
-          <div className="lp-in relative" style={{ animationDelay: ".3s" }}>
-            <div className="lp-panel p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <p className="mono text-[11px] text-ink-2">my team · match 14 · CSK vs MI</p>
-                <span className="mono rounded-full bg-win/15 px-2 py-0.5 text-[10px] text-win">● saved</span>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                {[["Subs left", "104", "/120", 87], ["Credits", "99.5", "/100", 99], ["Boosters", "9", "/11", 82]].map(([k, v, of, pct]) => (
-                  <div key={k as string} className="rounded-xl border border-white/[.07] bg-white/[.02] p-2.5">
-                    <p className="mono text-[10px] text-muted">{k}</p>
-                    <p className="text-xl font-semibold tracking-tight">{v}<span className="text-xs text-muted">{of}</span></p>
-                    <div className="mt-1.5 h-1 rounded-full bg-white/10"><div className="h-1 rounded-full bg-gold" style={{ width: `${pct}%` }} /></div>
-                  </div>
-                ))}
-              </div>
-              <ul className="mt-4 divide-y divide-white/[.06]">
-                {[["WK", "Keeper · CSK", "C", "#fdc237"], ["BAT", "Opener · MI", "VC", "#2de2ff"], ["AR", "All-rounder · CSK", "", ""], ["BOWL", "Pacer · MI", "", ""]].map(([r, d, tag, c], i) => (
-                  <li key={i} className="flex items-center gap-3 py-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[.06] text-[10px] font-bold text-ink-2 ring-1 ring-white/10">{r}</span>
-                    <span className="flex-1">
-                      <span className="block h-2 w-28 rounded-full bg-white/15" />
-                      <span className="mono mt-1.5 block text-[10px] text-muted">{d}</span>
-                    </span>
-                    {tag && <span className="rounded-full px-2 py-0.5 text-[10px] font-bold text-[#03060f]" style={{ background: c }}>{tag}</span>}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3 flex items-center justify-between rounded-xl border border-gold/30 bg-gold/[.07] px-3 py-2.5">
-                <span className="flex items-center gap-2 text-sm"><BoosterIcon power="triple_captain" /> Triple Captain <span className="serif-i text-gold">armed</span></span>
-                <span className="mono text-[10px] text-ink-2">next match only</span>
-              </div>
-            </div>
-            <div className="lp-float absolute -right-3 -top-7 hidden rounded-2xl border border-white/10 bg-[#0a1226]/90 px-4 py-3 shadow-2xl backdrop-blur sm:block">
-              <p className="mono text-[10px] text-muted">league rank</p>
-              <p className="text-2xl font-semibold">#2 <span className="text-sm text-win">▲3</span></p>
-            </div>
-          </div>
+          <a href="#tournaments" aria-label="Scroll to tournaments" className="bounce-ball absolute bottom-6 right-6 hidden md:block"><CricketBall size={34} /></a>
         </div>
       </section>
 
-      {/* ------------------------------------------------ numbers */}
-      <section id="how" className="relative mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+      {/* ------------------------------------------------ ticker */}
+      <div className="overflow-hidden border-y border-white/[.06] bg-[#040916] py-5" aria-hidden>
+        <div className="ticker">
+          {[0, 1].map((k) => (
+            <div key={k} className="flex shrink-0 items-center gap-8 pr-8">
+              {tournaments.map((t) => (
+                <span key={t.id} className="flex items-center gap-8">
+                  <span className={`text-4xl font-semibold tracking-[-.03em] sm:text-6xl ${t.id === featured?.id ? "serif-i text-gold" : "ticker-outline"}`}>{t.name}</span>
+                  <CricketBall size={30} />
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ------------------------------------------------ tournaments */}
+      <section id="tournaments" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+        <Reveal>
+          <p className="mono text-[11px] text-ink-2">● tournaments</p>
+          <h2 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
+            Pick your <span className="serif-i text-cyan">stage.</span>
+          </h2>
+          <p className="mt-4 max-w-lg text-ink-2">Each tournament is its own season, with its own team, substitutions and boosters. We open one as soon as its official schedule is out.</p>
+        </Reveal>
+
+        {featured && (
+          <Reveal className="mt-10">
+            <EnterLink href={href(featured.id)} className="press group block">
+              <div className="tcard-big shine relative h-[22rem] overflow-hidden rounded-3xl border border-gold/30 sm:h-[26rem]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/hero/${T_ART[featured.id] ?? "stadium"}.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#03060f] via-[#03060f]/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#03060f]/80 via-transparent to-transparent" />
+                <div className="relative flex h-full flex-col justify-between p-6 sm:p-8">
+                  <div className="flex items-center gap-2">
+                    <span className="mono rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-[#1d1402]">{featured.status === "active" ? "● live now" : "● open now"}</span>
+                    <span className="mono rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[11px] text-ink-2">{featured.format}{featured.season !== "TBA" ? ` · ${featured.season}` : ""}</span>
+                  </div>
+                  <div className="max-w-xl">
+                    <h3 className="text-4xl font-semibold leading-none tracking-[-.03em] sm:text-6xl">{featured.name}</h3>
+                    <p className="mt-3 text-ink-2">{T_LINE[featured.id] ?? "Team building is open."}</p>
+                    <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#03060f] transition group-hover:gap-3">
+                      Enter {featured.name.replace("Indian Premier League", "IPL")} <span aria-hidden>→</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </EnterLink>
+          </Reveal>
+        )}
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {others.map((t, i) => {
+            const open = isPlayable(t);
+            const card = (
+              <div className={`tcard-big relative h-72 overflow-hidden rounded-2xl border border-white/10 ${open ? "" : ""}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/hero/${T_ART[t.id] ?? "stadium"}-sm.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#03060f] via-[#03060f]/45 to-[#03060f]/10" />
+                <div className="relative flex h-full flex-col justify-between p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="mono rounded-full border border-white/15 bg-black/40 px-2 py-0.5 text-[10px] text-ink-2">{t.format}</span>
+                    <span className={`mono rounded-full px-2 py-0.5 text-[10px] ${open ? "bg-gold font-bold text-[#1d1402]" : "border border-white/15 bg-black/40 text-ink-2"}`}>{(T_STATUS[t.status] ?? t.status).toLowerCase()}</span>
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-semibold leading-tight tracking-[-.02em]">{t.name}</h3>
+                    <p className="mt-2 text-sm text-ink-2">{T_LINE[t.id] ?? ""}</p>
+                  </div>
+                </div>
+              </div>
+            );
+            return (
+              <Reveal key={t.id} delay={i * 90}>
+                {open ? <EnterLink href={href(t.id)} className="press block">{card}</EnterLink> : card}
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-5"><SeamDivider /></div>
+
+      {/* ------------------------------------------------ how it works */}
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <Reveal>
           <p className="mono text-[11px] text-ink-2">● how it works</p>
           <h2 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
-            One team. <span className="serif-i text-cyan">Every</span> matchday a decision.
+            Three steps to <span className="serif-i text-gold">bragging rights.</span>
           </h2>
         </Reveal>
         <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/[.07] bg-white/[.07] sm:grid-cols-3">
           {[
-            { n: "1", label: "team for the season", text: "Build your XI with 100 credits. It carries from match to match; only players in that day's game score.", bar: 1, of: 1 },
-            { n: "120", label: "league-stage substitutions", text: "Net changes at each deadline. Whatever you don't use carries into the playoffs, plus 10 more.", bar: 104, of: 120 },
-            { n: "11", label: "boosters, once each", text: "Double Power, Triple Captain, Wild Card, Free Hit, the Secret 12TH MAN and six more.", bar: 11, of: 11, segs: true },
+            { n: "01", h: "Pick a tournament", p: "Start with whatever's open. Each tournament keeps its own team and table." },
+            { n: "02", h: "Build one XI", p: "100 credits, one team for the whole season. Change it with substitutions and time your boosters." },
+            { n: "03", h: "Beat your friends", p: "Share a six-letter code, and watch the league table move after every innings." },
           ].map((s, i) => (
             <Reveal key={s.n} delay={i * 90} className="bg-[#050a18] p-6">
-              <p className="text-6xl font-semibold tracking-[-.04em]">{s.n}</p>
-              <p className="mono mt-2 text-[11px] text-cyan">{s.label}</p>
-              {s.segs ? (
-                <div className="mt-4 flex gap-1">{Array.from({ length: 11 }).map((_, k) => <span key={k} className="h-2 flex-1 rounded-sm bg-gold/80" />)}</div>
-              ) : (
-                <div className="mt-4 h-1.5 rounded-full bg-white/10"><div className="h-1.5 rounded-full bg-gradient-to-r from-cyan to-gold" style={{ width: `${(s.bar / s.of) * 100}%` }} /></div>
-              )}
-              <p className="mt-4 text-sm leading-relaxed text-ink-2">{s.text}</p>
+              <div className="flex items-center justify-between">
+                <span className="mono text-[11px] text-cyan">{s.n}</span>
+                <CricketBall size={18} spin={false} className="opacity-80" />
+              </div>
+              <p className="mt-6 text-2xl font-semibold tracking-[-.02em]">{s.h}</p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-2">{s.p}</p>
             </Reveal>
           ))}
         </div>
-      </section>
-
-      {/* ------------------------------------------------ boosters */}
-      <section id="boosters" className="relative scroll-mt-20 py-20">
-        <div className="absolute inset-0 opacity-60 [mask-image:linear-gradient(180deg,transparent,#000_30%,#000_70%,transparent)]"><LightRibbons /></div>
-        <div className="relative mx-auto max-w-6xl px-5">
-          <Reveal>
-            <p className="mono text-[11px] text-ink-2">● boosters</p>
-            <h2 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
-              Most of fantasy is <span className="serif-i text-gold">timing.</span>
-            </h2>
-            <p className="mt-4 max-w-lg text-ink-2">Eleven boosters, each usable once. Play one before a deadline and, once the match locks, your whole league sees your team glow in its colours.</p>
-          </Reveal>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { k: "triple_captain" as const, name: "Triple Captain", text: "Your captain scores 3x instead of 2x." },
-              { k: "foreign_2x" as const, name: "Overseas 2X", text: "Every overseas player in your XI doubles." },
-              { k: "wild_card" as const, name: "Wild Card", text: "Rebuild for free before one deadline. The new team stays." },
-              { k: "twelfth_man" as const, name: "Secret 12TH MAN", text: "One hidden extra player at 2x. Revealed after the match." },
-            ].map((b, i) => (
-              <Reveal key={b.k} delay={i * 90}>
-                <div className={`card boost theme-${b.k} h-full p-5`}>
-                  <BoosterIcon power={b.k} tile size={56} />
-                  <p className="mt-3 font-semibold text-white">{b.name}</p>
-                  <p className="mt-1 text-sm text-white/75">{b.text}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal className="mt-6">
-            <a href="/rules#boosters" className="mono text-[11px] text-ink-2 underline-offset-4 hover:text-ink hover:underline">+ 7 more: double power · indian 2x · wk 2x · batter 2x · all-rounder 2x · bowler 2x · free hit →</a>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------ leagues */}
-      <section id="leagues" className="relative mx-auto grid max-w-6xl scroll-mt-20 items-center gap-12 px-5 py-20 md:grid-cols-2">
-        <Reveal>
-          <p className="mono text-[11px] text-ink-2">● private leagues</p>
-          <h2 className="mt-3 text-4xl font-semibold leading-tight tracking-[-.03em] sm:text-5xl">
-            Bragging rights, <span className="serif-i text-cyan">settled.</span>
-          </h2>
-          <p className="mt-4 max-w-md text-ink-2">
-            Start a league, share a six-letter code on WhatsApp, and watch the table move after every first innings and every final ball. After the lock, see exactly who picked whom.
-          </p>
-        </Reveal>
-        <Reveal delay={120}>
-          <div className="lp-panel p-4 sm:p-5">
-            <div className="flex items-center justify-between">
-              <p className="mono text-[11px] text-ink-2">salt lake strikers · 8 members</p>
-              <span className="mono rounded-md border border-gold/40 px-2 py-0.5 text-[11px] tracking-[.25em] text-gold">K7M2QX</span>
-            </div>
-            <ol className="mt-4 space-y-1">
-              {[[1, 1243.5, 2], [2, 1219, 1], [3, 1188.5, -2], [4, 1102, 0], [5, 1067.5, -1]].map(([rk, pts, mv]) => (
-                <li key={rk} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${rk === 2 ? "bg-cyan/[.07] ring-1 ring-cyan/25" : ""}`}>
-                  <span className="w-5 text-sm font-semibold text-ink-2">{rk}</span>
-                  <span className="h-7 w-7 rounded-full bg-white/[.08]" />
-                  <span className="flex-1"><span className="block h-2 w-24 rounded-full bg-white/15" /></span>
-                  <span className={`mono w-8 text-right text-[11px] ${mv > 0 ? "text-win" : mv < 0 ? "text-loss" : "text-muted"}`}>
-                    {mv > 0 ? `▲${mv}` : mv < 0 ? `▼${-mv}` : "–"}
-                  </span>
-                  <span className="w-16 text-right text-sm font-semibold tabular-nums">{pts.toFixed(1)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </Reveal>
       </section>
 
       {/* ------------------------------------------------ final call */}
@@ -198,16 +183,21 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="absolute inset-0 opacity-80 [mask-image:linear-gradient(180deg,transparent,#000_40%)]"><LightRibbons /></div>
         <Reveal className="relative mx-auto max-w-3xl px-5 py-24 text-center">
           <h2 className="text-5xl font-semibold leading-[1] tracking-[-.035em] sm:text-6xl">
-            Your XI is <span className="serif-i text-gold">waiting.</span>
+            The season starts <span className="serif-i text-gold">here.</span>
           </h2>
-          <p className="mx-auto mt-5 max-w-md text-ink-2">Free for you and your friends. Sign in with Google and build your team before Match 1, when changes are still unlimited.</p>
-          <div className="mx-auto mt-2 max-w-xs"><LoginButton next={nextPath} /></div>
+          <p className="mx-auto mt-5 max-w-md text-ink-2">Free for you and your friends. No entry fees, no cash prizes, just cricket.</p>
+          {featured && (
+            <EnterLink href={href(featured.id)} className="press btn mx-auto mt-8 inline-flex rounded-full bg-gold px-7 py-3.5 text-base font-bold text-[#1d1402]">
+              Play {featured.name.replace("Indian Premier League", "IPL")} →
+            </EnterLink>
+          )}
+          <div className="mt-4 flex justify-center"><InstallApp compact /></div>
         </Reveal>
       </section>
 
       <footer className="border-t border-white/[.06]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6">
-          <span className="mono text-[11px] text-muted">cricstar 11 · independent fan game · not affiliated with the ipl or bcci</span>
+          <span className="mono text-[11px] text-muted">cricstar 11 · independent fan game · not affiliated with the icc, bcci, ipl or cricket australia</span>
           <span className="flex gap-4 text-xs text-ink-2">
             <a href="/rules" className="hover:text-ink">Rules</a><a href="/about" className="hover:text-ink">About</a>
             <a href="/privacy" className="hover:text-ink">Privacy</a><a href="/terms" className="hover:text-ink">Terms</a>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 // Landing hero: our night-cricket shots (fireworks, stadiums, aerial overview, crowd, trophy)
 // play in a random order, each with a slow, full zoom so it feels like a live broadcast.
-const SHOTS = ["fireworks", "stadium", "aerial", "crowd-lights", "crowd", "trophy"];
+const DEFAULT_SHOTS = ["fireworks", "stadium", "aerial", "crowd-lights", "crowd", "trophy"];
 const HOLD = 6500;               // ms each shot is on screen before the crossfade starts
 const ZOOM = "10s";              // the move runs through the crossfade so the camera never stops
 
@@ -24,7 +24,7 @@ const MOVES: Move[] = [
   [1.05, 1.42, "0%", "-4%", "0deg", "50%", "30%"],     // crane up into the sky
 ];
 
-export default function HeroBackdrop() {
+export default function HeroBackdrop({ shots: SHOTS = DEFAULT_SHOTS }: { shots?: string[] }) {
   const [cur, setCur] = useState<number | null>(null);
   const [prev, setPrev] = useState<number | null>(null);
   const [seen, setSeen] = useState<Set<number>>(new Set());
@@ -48,7 +48,8 @@ export default function HeroBackdrop() {
       show(order[k]);
     }, HOLD);
     return () => clearInterval(id);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [SHOTS.join(",")]);
 
   return (
     <div aria-hidden className="hero-backdrop absolute inset-0 overflow-hidden bg-[#03060f]">

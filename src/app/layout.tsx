@@ -3,6 +3,7 @@ import "./globals.css";
 import Nav from "@/components/Nav";
 import BackgroundArt from "@/components/BackgroundArt";
 import TopBar from "@/components/TopBar";
+import Shell from "@/components/Shell";
 import { getSessionUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -27,10 +28,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="antialiased">
         <BackgroundArt />
         {profile && <Nav isAdmin={!!profile.is_admin} />}
-        <main className={profile ? "pb-24 md:pb-10 md:pl-60" : ""}>
+        <Shell signedIn={!!profile}>
           <TopBar />
           {children}
-        </main>
+        </Shell>
       </body>
     </html>
   );

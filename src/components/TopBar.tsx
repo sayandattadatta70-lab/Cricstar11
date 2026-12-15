@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 export default function TopBar() {
   const path = usePathname();
   const router = useRouter();
-  if (path.startsWith("/login")) return null;
+  if ((path.startsWith("/login") || path.startsWith("/play/"))) return null;
   const isHome = path === "/";
 
   const back = () => {

@@ -331,3 +331,25 @@ a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent
 }
 @keyframes hero-focus { from { filter: blur(6px) brightness(1.25); } to { filter: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-shot.on img { animation: none; } .press:active { transform: none; } }
+
+/* ------------------------------------------------------------ front page (all tournaments) */
+.ball-spin { animation: ball-spin 6s linear infinite; }
+@keyframes ball-spin { to { transform: rotate(360deg); } }
+.seam .seam-line { fill: none; stroke: rgba(253,194,55,.55); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-dasharray: 1300; stroke-dashoffset: 1300; transition: stroke-dashoffset 2.2s cubic-bezier(.6,0,.2,1); }
+.seam .seam-stitch { fill: none; stroke: rgba(244,230,200,.6); stroke-width: 9; vector-effect: non-scaling-stroke; stroke-dasharray: 2 10; opacity: 0; transition: opacity 1s 1.2s; }
+.seam.sewn .seam-line { stroke-dashoffset: 0; }
+.seam.sewn .seam-stitch { opacity: 1; }
+.ticker { display: flex; width: max-content; animation: ticker 38s linear infinite; }
+.ticker-outline { color: transparent; -webkit-text-stroke: 1px rgba(232,238,255,.28); }
+.leaving body > * { transition: opacity .38s ease, transform .38s ease, filter .38s ease; opacity: 0; transform: scale(1.03); filter: blur(6px); }
+.tcard-big img { transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
+.press:hover .tcard-big img { transform: scale(1.06); }
+.shine { position: relative; overflow: hidden; }
+.shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.16) 50%, transparent 65%); transform: translateX(-120%); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+.bounce-ball { animation: bounce-ball 2.4s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes bounce-ball { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ball-spin, .ticker, .shine::after, .bounce-ball { animation: none !important; }
+  .seam .seam-line { stroke-dashoffset: 0; transition: none; } .seam .seam-stitch { opacity: 1; transition: none; }
+}

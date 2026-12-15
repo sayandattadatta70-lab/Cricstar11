@@ -26,7 +26,7 @@ export default function Nav({ isAdmin }: { isAdmin: boolean }) {
   // Highlight the tapped tab immediately, before the next screen arrives.
   const [pending, setPending] = useState<string | null>(null);
   useEffect(() => setPending(null), [real]);
-  if (real.startsWith("/login")) return null;
+  if ((real.startsWith("/login") || real.startsWith("/play/"))) return null;
   const path = pending ?? real;
   const items = [
     { href: "/", label: "Home", icon: "home" },

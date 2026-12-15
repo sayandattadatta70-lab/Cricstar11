@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 // Cinematic cricket backdrops (original AI artwork, see docs/PLAYER_ASSETS.md).
 // Each screen gets its own image, faded so text stays readable.
 const ROUTES: [RegExp, string][] = [
-  [/^\/login/, "stadium"],
+  [/^\/(login|play)/, "stadium"],
   [/^\/match\//, "stumps"],
   [/^\/team/, "stumps"],
   [/^\/tournaments\/[^/]+\/squads/, "pads"],
