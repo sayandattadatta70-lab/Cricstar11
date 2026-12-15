@@ -13,48 +13,49 @@ export interface PointsTable {
   batting: {
     run: number; four: number; six: number;
     milestones: { at: number; pts: number }[];       // only the highest one reached counts
-    duck: number;                                     // batters, wicketkeepers and all-rounders only
-    srMinBalls: number; strikeRate: Band[];           // not for bowlers
+    duck: number; duckForBowlers: boolean;            // whether bowlers also lose points for a duck
+    srMinBalls: number; strikeRate: Band[];           // not for bowlers; 0 = any number of balls
   };
   bowling: {
     dotBallsPerPoint: number; wicket: number; lbwBowled: number;
     hauls: { at: number; pts: number }[];             // only the highest haul counts
     maiden: number; hatTrick: number;
-    ecoMinOvers: number; economy: Band[];
+    ecoMinOvers: number; economy: Band[];             // 0 = no minimum overs
   };
   fielding: { catch: number; threeCatchBonus: number; stumping: number; runOutDirect: number; runOutShared: number };
   multipliers: { captain: number; viceCaptain: number };
 }
 
 export const POINTS: Record<Format, PointsTable> = {
+  // T20 numbers set by the owner, 16 Dec 2026.
   T20: {
     general: { playingXI: 4, impactSub: 4, winningTeam: 4, playerOfMatch: 20 },
     batting: {
       run: 1, four: 4, six: 6,
-      milestones: [{ at: 25, pts: 4 }, { at: 50, pts: 8 }, { at: 75, pts: 12 }, { at: 100, pts: 16 }],
-      duck: -2,
-      srMinBalls: 10,
+      milestones: [{ at: 25, pts: 4 }, { at: 50, pts: 15 }, { at: 75, pts: 20 }, { at: 100, pts: 30 }],
+      duck: -20, duckForBowlers: true,
+      srMinBalls: 0,
       strikeRate: [
-        { label: "Above 170", min: 170.01, pts: 6 },
-        { label: "150.01 – 170", min: 150.01, max: 170, pts: 4 },
-        { label: "130 – 150", min: 130, max: 150, pts: 2 },
-        { label: "60 – 70", min: 60, max: 70, pts: -2 },
-        { label: "50 – 59.99", min: 50, max: 59.99, pts: -4 },
-        { label: "Below 50", max: 49.99, pts: -6 },
+        { label: "Above 170", min: 170.01, pts: 16 },
+        { label: "150.01 – 170", min: 150.01, max: 170, pts: 14 },
+        { label: "130 – 150", min: 130, max: 150, pts: 12 },
+        { label: "60 – 70", min: 60, max: 70, pts: -12 },
+        { label: "50 – 59.99", min: 50, max: 59.99, pts: -14 },
+        { label: "Below 50", max: 49.99, pts: -16 },
       ],
     },
     bowling: {
       dotBallsPerPoint: 1, wicket: 30, lbwBowled: 8,
-      hauls: [{ at: 3, pts: 4 }, { at: 4, pts: 8 }, { at: 5, pts: 12 }],
-      maiden: 12, hatTrick: 20,
-      ecoMinOvers: 2,
+      hauls: [{ at: 3, pts: 10 }, { at: 4, pts: 15 }, { at: 5, pts: 25 }],
+      maiden: 25, hatTrick: 50,
+      ecoMinOvers: 0,
       economy: [
-        { label: "Below 5", max: 4.99, pts: 6 },
-        { label: "5 – 5.99", min: 5, max: 5.99, pts: 4 },
-        { label: "6 – 7", min: 6, max: 7, pts: 2 },
-        { label: "10 – 11", min: 10, max: 11, pts: -2 },
-        { label: "11.01 – 12", min: 11.01, max: 12, pts: -4 },
-        { label: "Above 12", min: 12.01, pts: -6 },
+        { label: "Below 5", max: 4.99, pts: 16 },
+        { label: "5 – 5.99", min: 5, max: 5.99, pts: 14 },
+        { label: "6 – 7", min: 6, max: 7, pts: 12 },
+        { label: "10 – 11", min: 10, max: 11, pts: -12 },
+        { label: "11.01 – 12", min: 11.01, max: 12, pts: -14 },
+        { label: "Above 12", min: 12.01, pts: -16 },
       ],
     },
     fielding: { catch: 8, threeCatchBonus: 4, stumping: 12, runOutDirect: 12, runOutShared: 6 },
@@ -65,7 +66,7 @@ export const POINTS: Record<Format, PointsTable> = {
     batting: {
       run: 1, four: 4, six: 6,
       milestones: [{ at: 25, pts: 4 }, { at: 50, pts: 8 }, { at: 75, pts: 12 }, { at: 100, pts: 16 }, { at: 125, pts: 20 }, { at: 150, pts: 24 }],
-      duck: -3,
+      duck: -3, duckForBowlers: false,
       srMinBalls: 20,
       strikeRate: [
         { label: "Above 140", min: 140.01, pts: 6 },
@@ -125,8 +126,8 @@ export function basePoints(s: MatchStats, format: Format): number {
   const runs = s.runs ?? 0, balls = s.balls ?? 0;
   p += runs * t.batting.run + (s.fours ?? 0) * t.batting.four + (s.sixes ?? 0) * t.batting.six;
   p += top(runs, t.batting.milestones);
-  if (s.out && runs === 0 && s.role !== "BOWL") p += t.batting.duck;
-  if (s.role !== "BOWL" && balls >= t.batting.srMinBalls) {
+  if (s.out && runs === 0 && (s.role !== "BOWL" || t.batting.duckForBowlers)) p += t.batting.duck;
+  if (s.role !== "BOWL" && balls > 0 && balls >= t.batting.srMinBalls) {
     const sr = r2((runs / balls) * 100);
     p += t.batting.strikeRate.find((b) => inBand(sr, b))?.pts ?? 0;
   }
@@ -138,7 +139,7 @@ export function basePoints(s: MatchStats, format: Format): number {
   p += top(wk, t.bowling.hauls);
   p += (s.maidens ?? 0) * t.bowling.maiden + (s.hatTricks ?? 0) * t.bowling.hatTrick;
   const bb = s.ballsBowled ?? 0;
-  if (bb >= t.bowling.ecoMinOvers * 6) {
+  if (bb > 0 && bb >= t.bowling.ecoMinOvers * 6) {
     const eco = r2(((s.runsConceded ?? 0) / bb) * 6);
     p += t.bowling.economy.find((b) => inBand(eco, b))?.pts ?? 0;
   }

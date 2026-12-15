@@ -108,7 +108,7 @@ function PointsTableView({ t, format }: { t: PointsTable; format: string }) {
         <Row k="Four (bonus)" v={t.batting.four} />
         <Row k="Six (bonus)" v={t.batting.six} />
         {t.batting.milestones.map((m) => <Row key={m.at} k={`${m.at} runs`} v={m.pts} />)}
-        <Row k="Duck (not bowlers)" v={t.batting.duck} />
+        <Row k={t.batting.duckForBowlers ? "Duck (any player)" : "Duck (not bowlers)"} v={t.batting.duck} />
       </PointsBlock>
       <PointsBlock title="Bowling">
         <Row k={t.bowling.dotBallsPerPoint === 1 ? "Every dot ball" : `Every ${t.bowling.dotBallsPerPoint} dot balls`} v={1} />
@@ -116,7 +116,7 @@ function PointsTableView({ t, format }: { t: PointsTable; format: string }) {
         <Row k="Bonus if LBW or bowled" v={t.bowling.lbwBowled} />
         {t.bowling.hauls.map((h) => <Row key={h.at} k={`${h.at}-wicket haul`} v={h.pts} />)}
         <Row k="Maiden over" v={t.bowling.maiden} />
-        <Row k="Hat-trick (CRICSTAR bonus)" v={t.bowling.hatTrick} />
+        <Row k="Hat-trick" v={t.bowling.hatTrick} />
       </PointsBlock>
       <PointsBlock title="Fielding">
         <Row k="Catch" v={t.fielding.catch} />
@@ -125,8 +125,8 @@ function PointsTableView({ t, format }: { t: PointsTable; format: string }) {
         <Row k="Run out, direct hit" v={t.fielding.runOutDirect} />
         <Row k="Run out, shared (each)" v={t.fielding.runOutShared} />
       </PointsBlock>
-      <PointsBlock title={`Strike rate · min ${t.batting.srMinBalls} balls · not bowlers`}>{bands(t.batting.strikeRate)}</PointsBlock>
-      <PointsBlock title={`Economy (runs/over) · min ${t.bowling.ecoMinOvers} overs`}>{bands(t.bowling.economy)}</PointsBlock>
+      <PointsBlock title={`Strike rate · ${t.batting.srMinBalls ? `min ${t.batting.srMinBalls} balls` : "from the first ball"} · not bowlers`}>{bands(t.batting.strikeRate)}</PointsBlock>
+      <PointsBlock title={`Economy (runs/over) · ${t.bowling.ecoMinOvers ? `min ${t.bowling.ecoMinOvers} overs` : "from the first over"}`}>{bands(t.bowling.economy)}</PointsBlock>
       <p className="text-xs text-muted sm:col-span-2">{format}: only the highest run milestone and the highest wicket haul count (a century earns +{t.batting.milestones.find((m) => m.at === 100)?.pts}, not every milestone on the way). Strike rates and economies between the listed bands score 0.</p>
     </div>
   );
