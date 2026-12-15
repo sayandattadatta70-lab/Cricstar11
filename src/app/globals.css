@@ -2,6 +2,8 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/manrope";
 @import "@fontsource-variable/big-shoulders-display";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/jetbrains-mono";
 
 @theme {
   /* Stadium Night: deep navy glass, electric cyan, IPL gold */
@@ -270,4 +272,26 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .reel-shot, .reel-shot img, .reel-glare { animation: none !important; }
   .reel-shot:first-child { opacity: 1; }
+}
+
+/* ------------------------------------------------------------ landing (editorial style) */
+.lp { font-family: var(--font-sans); }
+.serif-i { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; }
+.mono { font-family: "JetBrains Mono Variable", ui-monospace, monospace; letter-spacing: -.01em; text-transform: lowercase; }
+.dot { width: .4rem; height: .4rem; border-radius: 999px; background: #34d399; box-shadow: 0 0 10px #34d399; display: inline-block; }
+.lp-panel {
+  border-radius: 1.25rem; border: 1px solid rgba(255,255,255,.08);
+  background: linear-gradient(180deg, rgba(14,24,48,.82), rgba(6,11,26,.9));
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 40px 90px -40px rgba(45,226,255,.35);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.lp-in { animation: lp-in 1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes lp-in { from { opacity: 0; transform: translateY(14px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+.sr { opacity: 0; transform: translateY(22px); filter: blur(6px); transition: opacity .9s cubic-bezier(.2,.8,.2,1), transform .9s cubic-bezier(.2,.8,.2,1), filter .9s; }
+.sr.in { opacity: 1; transform: none; filter: none; }
+.lp-float { animation: lp-float 6s ease-in-out infinite; }
+@keyframes lp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp-in, .lp-float { animation: none !important; }
+  .sr { opacity: 1; transform: none; filter: none; transition: none; }
 }
