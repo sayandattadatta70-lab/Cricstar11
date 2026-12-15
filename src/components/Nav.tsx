@@ -36,9 +36,7 @@ export default function Nav({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col glass-strong border-r border-line p-5 md:flex">
-        <Link href="/" className="mb-8 font-display text-xl font-extrabold tracking-tight">
-          CRICSTAR <span className="text-gold">11</span>
-        </Link>
+        <p className="mono mb-6 mt-12 text-[11px] text-muted">● ipl 2027</p>
         <nav className="flex flex-col gap-1">
           {items.map((it) => (
             <Link key={it.href} href={it.href}

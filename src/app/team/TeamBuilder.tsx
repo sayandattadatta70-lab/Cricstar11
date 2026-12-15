@@ -119,14 +119,14 @@ export default function TeamBuilder(props: Props) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-6">
       {/* Compact sticky counters on mobile */}
-      <div className="sticky top-0 z-20 -mx-4 mb-2 flex items-center justify-between border-b border-line bg-bg/95 px-4 py-2 text-sm backdrop-blur md:hidden">
+      <div className="sticky top-[52px] z-20 -mx-4 mb-2 flex items-center justify-between border-b border-line bg-bg/95 px-4 py-2 text-sm backdrop-blur md:hidden">
         <span><span className="num">{s.count}/{rules.squadSize}</span> <span className="text-ink-2">players</span></span>
         <span><span className={`num ${s.creditsLeft < 0 ? "text-loss" : "text-gold"}`}>{s.creditsLeft.toFixed(1)}</span> <span className="text-ink-2">cr left</span></span>
         <span><span className="num">{s.overseas}/{rules.maxOverseas}</span> <span className="text-ink-2">OS</span></span>
         {status.baseline && subsLeft !== null && <span><span className={`num ${subsLeft < 0 ? "text-loss" : "text-cyan"}`}>{subsLeft}</span> <span className="text-ink-2">subs</span></span>}
       </div>
       {/* Header + live counters */}
-      <div className="card z-20 p-4 md:sticky md:top-2">
+      <div className="card z-20 p-4 md:sticky md:top-[60px]">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h1 className="font-display text-xl font-extrabold">My Team · IPL 2027</h1>
