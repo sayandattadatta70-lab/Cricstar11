@@ -32,12 +32,17 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
   },
   {
     key: "batter_2x",
-    how: ["Every batter in your XI scores double for that match.", "All-rounders and wicketkeepers aren't batters for this booster."],
+    how: ["Every batter in your XI scores double for that match.", "All-rounders and wicketkeepers aren't batters for this booster (all-rounders have their own)."],
     sample: [{ name: "Batter", tag: "🏏 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
   },
   {
+    key: "ar_2x",
+    how: ["Every all-rounder in your XI scores double for that match.", "Stacks with captain and vice-captain: an all-rounder captain scores 4x."],
+    sample: [{ name: "All-rounder", tag: "🔄 2X", boosted: true }, { name: "Bowler", tag: "1x", boosted: false }],
+  },
+  {
     key: "bowler_2x",
-    how: ["Every bowler in your XI scores double for that match.", "All-rounders aren't bowlers for this booster."],
+    how: ["Every bowler in your XI scores double for that match.", "All-rounders aren't bowlers for this booster (they have their own)."],
     sample: [{ name: "Bowler", tag: "🎯 2X", boosted: true }, { name: "All-rounder", tag: "1x", boosted: false }],
   },
   {
@@ -114,7 +119,7 @@ export default function Rules() {
         <div className="card p-6">
           <h2 className="font-display text-xl font-extrabold">⚡ Boosters</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
-            <li>There are <b className="text-ink">10 boosters</b>. Each can be used <b className="text-ink">once per season</b>, in the league stage or the playoffs.</li>
+            <li>There are <b className="text-ink">11 boosters</b>. Each can be used <b className="text-ink">once per season</b>, in the league stage or the playoffs.</li>
             <li><b className="text-ink">One booster per match.</b> It applies only to the next match and doesn&apos;t carry over.</li>
             <li>Pick it on My Team before the deadline; you can change or remove it until then.</li>
             <li>Not refunded if the match is abandoned.</li>

@@ -3,7 +3,7 @@ import { multiplierFor, playerTotal, type Multipliers } from "../src/lib/powers"
 
 const M: Multipliers = {
   captain: 2, viceCaptain: 1.5, double_power: 2, triple_captain_captain: 3,
-  wk_2x: 2, batter_2x: 2, bowler_2x: 2, foreign_2x: 2, indian_2x: 2, twelfth_man: 2, stacking: "multiply",
+  wk_2x: 2, batter_2x: 2, ar_2x: 2, bowler_2x: 2, foreign_2x: 2, indian_2x: 2, twelfth_man: 2, stacking: "multiply",
 };
 const os = { isOverseas: true, role: "BAT" as const };
 const ind = { isOverseas: false, role: "BOWL" as const };
@@ -35,6 +35,9 @@ describe("multipliers", () => {
     expect(multiplierFor(ind, "bowler_2x", M)).toBe(2);
     expect(multiplierFor(ind, "batter_2x", M)).toBe(1);
     expect(multiplierFor({ isOverseas: false, role: "AR" }, "bowler_2x", M)).toBe(1);
+    expect(multiplierFor({ isOverseas: true, role: "AR" }, "ar_2x", M)).toBe(2);
+    expect(multiplierFor({ isOverseas: false, role: "AR", isCaptain: true }, "ar_2x", M)).toBe(4);
+    expect(multiplierFor(ind, "ar_2x", M)).toBe(1);
   });
   it("Wild Card and Free Hit change no multipliers", () => {
     expect(multiplierFor({ ...os, isCaptain: true }, "wild_card", M)).toBe(2);

@@ -354,7 +354,7 @@ describe("all ten boosters", () => {
   it("knows every booster, and keeps Wild Card and Free Hit for after Match 1", async () => {
     const s = await season(A);
     expect(s.boosters.map((b: { key: string }) => b.key).sort()).toEqual(
-      ["batter_2x", "bowler_2x", "double_power", "foreign_2x", "free_hit", "indian_2x", "triple_captain", "twelfth_man", "wild_card", "wk_2x"]);
+      ["ar_2x", "batter_2x", "bowler_2x", "double_power", "foreign_2x", "free_hit", "indian_2x", "triple_captain", "twelfth_man", "wild_card", "wk_2x"]);
     await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "wild_card"))).rejects.toThrow(/already unlimited/);
     await as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "double_power"));
     await expect(as(A, () => save(VALID, "Sanju Samson", "Rohit Sharma", "mega_power"))).rejects.toThrow(/Unknown booster/);

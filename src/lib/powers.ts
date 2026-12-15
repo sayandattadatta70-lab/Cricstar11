@@ -3,11 +3,11 @@
 import type { Role } from "./rules";
 
 export type Power =
-  | "double_power" | "triple_captain" | "wk_2x" | "batter_2x" | "bowler_2x"
+  | "double_power" | "triple_captain" | "wk_2x" | "batter_2x" | "ar_2x" | "bowler_2x"
   | "foreign_2x" | "indian_2x" | "wild_card" | "free_hit" | "twelfth_man";
 
 export const POWERS: Power[] = [
-  "double_power", "triple_captain", "foreign_2x", "indian_2x", "wk_2x", "batter_2x", "bowler_2x",
+  "double_power", "triple_captain", "foreign_2x", "indian_2x", "wk_2x", "batter_2x", "ar_2x", "bowler_2x",
   "wild_card", "free_hit", "twelfth_man",
 ];
 
@@ -16,6 +16,7 @@ export const POWER_LABEL: Record<Power, string> = {
   triple_captain: "Triple Captain",
   wk_2x: "Wicketkeeper 2X",
   batter_2x: "Batter 2X",
+  ar_2x: "All-rounder 2X",
   bowler_2x: "Bowler 2X",
   foreign_2x: "Overseas 2X",
   indian_2x: "Indian Players 2X",
@@ -29,6 +30,7 @@ export const POWER_BLURB: Record<Power, string> = {
   triple_captain: "Your captain scores 3x instead of 2x.",
   wk_2x: "Every wicketkeeper in your XI scores double.",
   batter_2x: "Every batter in your XI scores double.",
+  ar_2x: "Every all-rounder in your XI scores double.",
   bowler_2x: "Every bowler in your XI scores double.",
   foreign_2x: "Every overseas player in your XI scores double.",
   indian_2x: "Every Indian player in your XI scores double.",
@@ -38,20 +40,20 @@ export const POWER_BLURB: Record<Power, string> = {
 };
 
 export const POWER_ICON: Record<Power, string> = {
-  double_power: "⚡", triple_captain: "👑", wk_2x: "🧤", batter_2x: "🏏", bowler_2x: "🎯",
+  double_power: "⚡", triple_captain: "👑", wk_2x: "🧤", batter_2x: "🏏", ar_2x: "🔄", bowler_2x: "🎯",
   foreign_2x: "✈️", indian_2x: "IN", wild_card: "🃏", free_hit: "🎁", twelfth_man: "🤫",
 };
 
 /** Badge on a boosted player. Team-level boosters (Wild Card, Free Hit) have none. */
 export const POWER_SHORT: Record<Power, string> = {
-  double_power: "2X", triple_captain: "3X C", wk_2x: "WK 2X", batter_2x: "BAT 2X", bowler_2x: "BOWL 2X",
+  double_power: "2X", triple_captain: "3X C", wk_2x: "WK 2X", batter_2x: "BAT 2X", ar_2x: "AR 2X", bowler_2x: "BOWL 2X",
   foreign_2x: "OS 2X", indian_2x: "IND 2X", wild_card: "", free_hit: "", twelfth_man: "12TH 2X",
 };
 
 export interface Multipliers {
   captain: number; viceCaptain: number;
   double_power: number; triple_captain_captain: number;
-  wk_2x: number; batter_2x: number; bowler_2x: number;
+  wk_2x: number; batter_2x: number; ar_2x: number; bowler_2x: number;
   foreign_2x: number; indian_2x: number; twelfth_man: number;
   stacking: "multiply";
 }
@@ -65,6 +67,7 @@ export function eligibleFor(power: Power | null, p: { isOverseas: boolean; role:
     case "triple_captain": return isCaptain;
     case "wk_2x": return p.role === "WK";
     case "batter_2x": return p.role === "BAT";
+    case "ar_2x": return p.role === "AR";
     case "bowler_2x": return p.role === "BOWL";
     case "foreign_2x": return p.isOverseas;
     case "indian_2x": return !p.isOverseas;

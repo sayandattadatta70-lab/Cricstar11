@@ -124,3 +124,4 @@ WK/Bowler/Batter 2X, Overseas 2X, Wild Card, Free Hit, 12TH MAN). Tests: 47 pass
   returns — baseline/current/match_teams skip a past Free Hit version), Secret 12TH MAN. Wild Card/Free Hit blocked
   before Match 1. Each has its own animated theme and badge. Tests: 55 passing.
 - "Created by Sayan Datta" now appears only on the About page; elsewhere just "About".
+- 11th booster: All-rounder 2X (rule version 6).
