@@ -146,22 +146,29 @@ function drawBurst(ctx: CanvasRenderingContext2D, t: number, b: typeof BURSTS[nu
     ctx.strokeStyle = "rgba(255,220,150,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y + 18); ctx.stroke();
     return;
   }
-  const age = t - b.t, life = 1.6;
+  const age = t - b.t, life = 1.8;
   if (age > life) return;
   const fade = 1 - age / life;
   if (age < .12) {        // flash
-    const f = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 60);
-    f.addColorStop(0, `rgba(255,255,255,${.5 * (1 - age / .12)})`); f.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = f; ctx.beginPath(); ctx.arc(b.x, b.y, 60, 0, Math.PI * 2); ctx.fill();
+    const f = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 80);
+    f.addColorStop(0, `rgba(255,255,255,${.7 * (1 - age / .12)})`); f.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = f; ctx.beginPath(); ctx.arc(b.x, b.y, 80, 0, Math.PI * 2); ctx.fill();
   }
-  for (let i = 0; i < 44; i++) {
-    const ang = (i / 44) * Math.PI * 2 + rnd(k * 50 + i) * .3, sp = 70 + rnd(k * 70 + i) * 55;
-    const x = b.x + Math.cos(ang) * sp * age, y = b.y + Math.sin(ang) * sp * age + 38 * age * age;
-    const tw = rnd(i + Math.floor(t * 20)) > .25 ? 1 : .3;
+  ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 64; i++) {
+    const ang = (i / 64) * Math.PI * 2 + rnd(k * 50 + i) * .25, sp = 95 + rnd(k * 70 + i) * 75;
+    const pos = (s: number) => ({ x: b.x + Math.cos(ang) * sp * s, y: b.y + Math.sin(ang) * sp * s + 42 * s * s });
+    const p = pos(age), q = pos(Math.max(0, age - .14));
+    const tw = rnd(i + Math.floor(t * 20)) > .2 ? 1 : .35;
+    const col = i % 6 === 0 ? "#ffffff" : b.c;
+    ctx.globalAlpha = fade * .55 * tw;
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();      // streak
     ctx.globalAlpha = fade * tw;
-    ctx.fillStyle = i % 5 === 0 ? "#ffffff" : b.c;
-    ctx.beginPath(); ctx.arc(x, y, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
   }
+  ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
 }
 
