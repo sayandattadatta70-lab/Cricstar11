@@ -1,3 +1,4 @@
+import BoosterIcon from "@/components/BoosterIcon";
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/supabase/server";
 import { POWER_BLURB, POWER_LABEL, type Power } from "@/lib/powers";
@@ -51,7 +52,7 @@ export default async function Profile() {
             const left = Math.max(0, r.allowed - r.used);
             return (
               <li key={r.power} className={`flex items-center gap-3 rounded-xl border border-line p-3 ${left ? "" : "opacity-50"}`}>
-                <span className="text-xl" aria-hidden>{r.power === "twelfth_man" ? "🤫" : "⚡"}</span>
+                <BoosterIcon power={r.power} className="text-xl" />
                 <span className="flex-1">
                   <span className="block text-sm font-semibold">{POWER_LABEL[r.power]}</span>
                   <span className="block text-xs text-ink-2">{POWER_BLURB[r.power]}</span>

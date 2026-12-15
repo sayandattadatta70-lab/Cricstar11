@@ -1,9 +1,10 @@
 "use client";
+import BoosterIcon from "@/components/BoosterIcon";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import type { PoolPlayer } from "@/lib/data";
-import { eligibleFor, POWER_BLURB, POWER_ICON, POWER_LABEL, POWER_SHORT, type Power } from "@/lib/powers";
+import { eligibleFor, POWER_BLURB, POWER_LABEL, POWER_SHORT, type Power } from "@/lib/powers";
 import { blockReason, ROLE_LABEL, summarise, validateSquad, type Role, type SquadRules } from "@/lib/rules";
 import { createClient } from "@/lib/supabase/client";
 
@@ -293,7 +294,7 @@ export default function TeamBuilder(props: Props) {
                 return (
                   <button key={pw} disabled={locked || !open} onClick={() => { setPower(pw); setSavedMsg(null); }}
                     className={`card p-3 text-left transition ${on ? `boost theme-${pw}` : ""} ${open ? "" : "opacity-45"}`}>
-                    <p className="font-semibold"><span className={on ? "boost-icon" : ""}>{POWER_ICON[pw]}</span> {POWER_LABEL[pw]}</p>
+                    <p className="font-semibold"><BoosterIcon power={pw} className={on ? "boost-icon" : ""} /> {POWER_LABEL[pw]}</p>
                     <p className="text-xs text-ink-2">{open ? POWER_BLURB[pw] : status.next ? "Already used this season." : "Available once fixtures are out."}</p>
                   </button>
                 );

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { POWER_BLURB, POWER_ICON, POWER_LABEL, type Power } from "@/lib/powers";
+import BoosterIcon from "@/components/BoosterIcon";
+import { POWER_BLURB, POWER_LABEL, type Power } from "@/lib/powers";
 
 export const metadata = { title: "Rules · CRICSTAR 11" };
 
@@ -12,7 +13,7 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
   {
     key: "indian_2x",
     how: ["Every Indian player in your XI scores double for that match.", "Stacks with captain and vice-captain: an Indian captain scores 4x, an Indian vice-captain 3x."],
-    sample: [{ name: "Indian all-rounder", tag: "🇮🇳 2X", boosted: true }, { name: "Overseas keeper", tag: "1x", boosted: false }],
+    sample: [{ name: "Indian all-rounder", tag: "IND 2X", boosted: true }, { name: "Overseas keeper", tag: "1x", boosted: false }],
   },
   {
     key: "twelfth_man",
@@ -90,7 +91,7 @@ export default function Rules() {
           {BOOSTERS.map((b) => (
             <div key={b.key} className={`card boost theme-${b.key} p-5`}>
               <div className="flex items-center gap-3">
-                <span className="boost-icon text-3xl" aria-hidden>{POWER_ICON[b.key]}</span>
+                <BoosterIcon power={b.key} className="boost-icon text-3xl" />
                 <div>
                   <h3 className="font-display text-lg font-extrabold text-white">{POWER_LABEL[b.key]}</h3>
                   <p className="text-xs text-white/75">{POWER_BLURB[b.key]}</p>

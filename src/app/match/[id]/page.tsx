@@ -1,8 +1,9 @@
 import Link from "next/link";
+import BoosterIcon from "@/components/BoosterIcon";
 import { notFound } from "next/navigation";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { formatStart, getMatch, getPool, isLocked, STAGE_LABEL, type PoolPlayer } from "@/lib/data";
-import { eligibleFor, POWER_ICON, POWER_LABEL, POWER_SHORT, type Power } from "@/lib/powers";
+import { eligibleFor, POWER_LABEL, POWER_SHORT, type Power } from "@/lib/powers";
 import { ROLE_LABEL } from "@/lib/rules";
 import { createClient } from "@/lib/supabase/server";
 
@@ -77,7 +78,7 @@ function TeamCard({ t, byId, codes, pickedBy, total }: {
         <h2 className="font-display text-lg font-extrabold">{t.is_me ? "Your team" : t.display_name}</h2>
         {t.booster ? (
           <span className={`boost-badge badge-${t.booster} !text-xs`}>
-            <span className="boost-icon" aria-hidden>{POWER_ICON[t.booster]}</span> {POWER_LABEL[t.booster]}
+            <BoosterIcon power={t.booster} className="boost-icon" /> {POWER_LABEL[t.booster]}
           </span>
         ) : <span className="text-xs text-ink-2">No booster</span>}
       </header>
