@@ -192,7 +192,7 @@ export default function Rules() {
             <li><b className="text-ink">One booster per match.</b> It applies only to the next match and doesn&apos;t carry over.</li>
             <li>Pick it on My Team before the deadline; you can change or remove it until then.</li>
             <li>Not refunded if the match is abandoned.</li>
-            <li>The winning-team bonus is <b className="text-ink">never</b> boosted. Whether the Playing XI and Player of the Match bonuses are boosted will be confirmed with the full points table.</li>
+            <li>Captain, vice-captain and boosters multiply all of a player&apos;s points, including Playing XI and Player of the Match. The winning-team bonus is <b className="text-ink">never</b> boosted.</li>
             <li>Once the match locks, your team is shown in your booster&apos;s theme to everyone in your leagues, and the players who get the boost carry its badge. (The 12TH MAN stays secret until the match ends.)</li>
           </ul>
         </div>
