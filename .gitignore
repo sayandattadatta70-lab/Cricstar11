@@ -40,3 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .env*.local
+supabase/functions/score-tick/engine.ts
+supabase/functions/score-tick/points.ts
+supabase/functions/score-tick/powers.ts
+supabase/functions/score-tick/rules.ts

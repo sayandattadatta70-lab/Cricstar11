@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const SUPABASE_STUB = `
-create role anon nologin; create role authenticated nologin;
+create role anon nologin; create role authenticated nologin; create role service_role nologin;
 create schema auth;
 create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb);
 create function auth.uid() returns uuid language sql stable as
@@ -22,6 +22,8 @@ grant select, insert, update, delete on storage.objects to authenticated;
 const GRANTS = `
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
 `;
 const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
@@ -384,6 +386,19 @@ describe("season-long team: substitutions and boosters", () => {
     expect(b3.twelfth_man_id).toBe(pid("Virat Kohli"));
     expect(Number(b3.points)).toBe(99);
     await db.query("delete from public.match_points");
+  });
+
+  it("lets only the engine read everyone's locked teams and take snapshots", async () => {
+    await expect(as(A, () => db.query("select * from public.engine_teams($1)", [m3]))).rejects.toThrow(/permission denied/);
+    await expect(as(ADMIN, () => db.query("select public.engine_snapshot($1, 'final')", [m3]))).rejects.toThrow(/permission denied/);
+    await db.exec("set role service_role;");
+    try {
+      const t = await db.query<{ user_id: string; booster: string | null; twelfth_man_id: string | null }>("select * from public.engine_teams($1)", [m3]);
+      expect(t.rows.map((r) => r.user_id).sort()).toEqual([A, B].sort());
+      expect(t.rows.find((r) => r.user_id === B)!.twelfth_man_id).toBe(pid("Virat Kohli"));
+      const n = await db.query<{ engine_snapshot: number }>("select public.engine_snapshot($1, 'final')", [m3]);
+      expect(n.rows[0].engine_snapshot).toBeGreaterThan(0);
+    } finally { await db.exec("reset role;"); }
   });
 
   it("closes the team once every match has started", async () => {

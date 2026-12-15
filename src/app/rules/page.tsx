@@ -251,7 +251,9 @@ export default function Rules() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Start a private league and share its 6-letter code or invite link, or join a friend&apos;s.</li>
           <li>Leagues rank everyone by total season points.</li>
-          <li>Ranks are updated after the <b className="text-ink">1st innings</b> and again at the <b className="text-ink">end of every match</b>; ▲ and ▼ show how many places you moved.</li>
+          <li><b className="text-ink">Live:</b> points and ranks update about every 3 minutes during a match (every 5 minutes on double-header days), roughly every over.</li>
+          <li>▲ and ▼ show how many places you moved since the last checkpoint: after the 1st innings and when the match&apos;s points are final.</li>
+          <li>Points become <b className="text-ink">final</b> once the match is over and the Player of the Match has been announced.</li>
           <li>Free to play. No entry fees, no cash prizes.</li>
         </ul>
       </Section>

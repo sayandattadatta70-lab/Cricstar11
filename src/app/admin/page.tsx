@@ -53,11 +53,48 @@ async function snapshot(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+// ------------------------------------------------------------------ scoring engine controls
+async function callEngine(body: Record<string, string>) {
+  const { supabase } = await requireAdmin();
+  const { data: { session } } = await supabase.auth.getSession();
+  const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/score-tick`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${session?.access_token ?? ""}`, apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Engine: ${res.status} ${await res.text()}`);
+}
+
+async function linkSeries(formData: FormData) {
+  "use server";
+  const series = String(formData.get("series") ?? "").trim();
+  if (series) await callEngine({ action: "link", series_id: series });
+  revalidatePath("/admin");
+}
+
+async function setMatchEngine(formData: FormData) {
+  "use server";
+  const { supabase } = await requireAdmin();
+  const id = String(formData.get("id"));
+  const ext = String(formData.get("external_id") ?? "").trim() || null;
+  const potm = String(formData.get("potm") ?? "") || null;
+  const { error } = await supabase.from("matches").update({ external_id: ext, potm_player_id: potm }).eq("id", id);
+  if (error) throw new Error(error.message);
+  await callEngine({ action: "rescore", match_id: id });
+  revalidatePath("/", "layout");
+}
+
 export default async function Admin() {
   const { supabase, profile } = await getSessionUser();
   if (!profile?.is_admin) notFound();
   const { data: franchises } = await supabase.from("franchises").select("id, code, name").eq("tournament_id", T).order("code");
   const matches = await listMatches(supabase, T);
+  const [{ data: runs }, { data: engineRows }] = await Promise.all([
+    supabase.from("engine_runs").select("at, action, ok, hits_today, hits_limit, note").order("at", { ascending: false }).limit(8),
+    supabase.from("matches").select("id, external_id, potm_player_id, last_polled_at, ended_at, finalised_at, team1_id, team2_id").eq("tournament_id", T),
+  ]);
+  const eng = new Map((engineRows ?? []).map((r) => [r.id, r]));
+  const lastHits = (runs ?? []).find((r) => r.hits_today != null);
   const field = "input text-sm";
   const { data: tp } = await supabase.from("tournament_players")
     .select("franchise:franchises(code, primary_color), player:players(id, display_name, image_path, image_verified)")
@@ -80,6 +117,30 @@ export default async function Admin() {
     <div className="mx-auto max-w-4xl px-5 py-8">
       <h1 className="font-display text-3xl font-extrabold tracking-tight">Admin</h1>
       <p className="mt-2 text-sm text-ink-2">Add only officially announced fixtures. Every change is written to the audit log.</p>
+
+      <section className="card mt-6 p-5">
+        <h2 className="font-display text-lg font-extrabold">Scoring engine</h2>
+        <p className="mt-1 text-sm text-ink-2">
+          Runs every minute; calls CricketData every 3 minutes on single-match days and every 5 on double-header days.
+          Points and ranks update on every call. Points become final when the match has ended, the final scorecard has been re-checked, and the Player of the Match is set.
+        </p>
+        <p className="mt-2 text-sm">CricketData requests today: <b>{lastHits ? `${lastHits.hits_today} / ${lastHits.hits_limit}` : "none yet"}</b></p>
+        <form action={linkSeries} className="mt-3 flex flex-wrap gap-2">
+          <input name="series" placeholder="CricketData series id for IPL 2027" className="input min-w-64 flex-1 text-sm" />
+          <button className="btn btn-cyan text-sm" title="Uses 1 request: matches our fixtures by date and teams">Link fixtures</button>
+        </form>
+        {(runs ?? []).length > 0 && (
+          <ul className="mt-3 divide-y divide-white/[.06] text-xs">
+            {(runs ?? []).map((r, i) => (
+              <li key={i} className={`flex gap-3 py-1.5 ${r.ok ? "text-ink-2" : "text-loss"}`}>
+                <span className="w-32 shrink-0">{new Date(r.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                <span className="w-12 shrink-0">{r.action}</span>
+                <span className="truncate">{r.note ?? (r.hits_today != null ? `${r.hits_today}/${r.hits_limit} requests` : "")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <form action={createMatch} className="card mt-6 grid gap-3 p-5 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">Team 1
@@ -122,6 +183,24 @@ export default async function Admin() {
               </select>
               <button className="btn btn-ghost text-sm">Update</button>
             </form>
+            {(() => {
+              const e = eng.get(m.id);
+              const sq = photoPlayers.filter((p) => p.code === m.team1.code || p.code === m.team2.code);
+              return (
+                <form action={setMatchEngine} className="flex w-full flex-wrap items-center gap-2 border-t border-white/[.06] pt-3">
+                  <input type="hidden" name="id" value={m.id} />
+                  <input name="external_id" defaultValue={e?.external_id ?? ""} placeholder="CricketData match id" className={`${field} min-w-56 flex-1`} />
+                  <select name="potm" defaultValue={e?.potm_player_id ?? ""} className={field} aria-label="Player of the Match">
+                    <option value="">Player of the Match…</option>
+                    {sq.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
+                  </select>
+                  <button className="btn btn-gold text-xs">Save &amp; recalculate</button>
+                  <span className="w-full text-[11px] text-ink-2">
+                    {e?.finalised_at ? "✓ Points final" : e?.ended_at ? (e.potm_player_id ? "Ended · finalising" : "Ended · waiting for Player of the Match") : e?.last_polled_at ? `Last update ${new Date(e.last_polled_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })}` : e?.external_id ? "Linked · waiting for the start" : "Not linked to CricketData yet"}
+                  </span>
+                </form>
+              );
+            })()}
             {m.status !== "upcoming" && (
               <div className="flex w-full gap-2 sm:w-auto">
                 {(["innings_1", "final"] as const).map((cp) => (
