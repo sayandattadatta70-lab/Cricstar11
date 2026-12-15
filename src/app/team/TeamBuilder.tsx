@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import type { PoolPlayer } from "@/lib/data";
-import { POWER_BLURB, POWER_LABEL, type Power } from "@/lib/powers";
+import { eligibleFor, POWER_BLURB, POWER_ICON, POWER_LABEL, POWER_SHORT, type Power } from "@/lib/powers";
 import { blockReason, ROLE_LABEL, summarise, validateSquad, type Role, type SquadRules } from "@/lib/rules";
 import { createClient } from "@/lib/supabase/client";
 
@@ -249,8 +249,11 @@ export default function TeamBuilder(props: Props) {
               <li key={p.id} className="card flex items-center gap-3 p-3">
                 <PlayerAvatar name={p.name} color={p.franchiseColor} photo={p.photo} size={40} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{p.name}</p>
-                  <p className="text-xs text-ink-2">{p.franchiseCode} · {ROLE_LABEL[p.role]} · {p.credits.toFixed(1)} cr</p>
+                  <p className="flex items-center gap-1.5 truncate font-semibold">
+                    {p.name}
+                    {power && eligibleFor(power, p) && <span className={`boost-badge badge-${power}`}>{POWER_SHORT[power]}{nextCodes.includes(p.franchiseCode) ? "" : " · not playing next"}</span>}
+                  </p>
+                  <p className="text-xs text-ink-2">{p.franchiseCode} · {ROLE_LABEL[p.role]} · {p.credits.toFixed(1)} cr{nextCodes.includes(p.franchiseCode) ? " · plays next" : ""}</p>
                 </div>
                 {(["C", "VC"] as const).map((k) => {
                   const isOn = k === "C" ? captain === p.id : vice === p.id;
@@ -274,7 +277,7 @@ export default function TeamBuilder(props: Props) {
             <h2 className="font-display text-lg font-bold">Booster for {status.next?.label ?? "the next match"} <span className="text-sm font-normal text-ink-2">· optional</span></h2>
             <p className="mt-1 text-sm text-ink-2">
               {status.next
-                ? "Each booster can be used once a season, one per match. It applies to the next match only. Used boosters aren't refunded if a match is abandoned."
+                ? "Each booster can be used once a season, one per match. It applies to the next match only. Used boosters aren't refunded if a match is abandoned. Once the match locks, everyone in your leagues sees your team in the booster's theme."
                 : "Boosters unlock once the fixtures are out."}
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -289,8 +292,8 @@ export default function TeamBuilder(props: Props) {
                 const on = power === pw;
                 return (
                   <button key={pw} disabled={locked || !open} onClick={() => { setPower(pw); setSavedMsg(null); }}
-                    className={`card p-3 text-left transition ${on ? "glow-gold" : ""} ${open ? "" : "opacity-45"}`}>
-                    <p className="font-semibold">{pw === "twelfth_man" ? "🤫 " : "⚡ "}{POWER_LABEL[pw]}</p>
+                    className={`card p-3 text-left transition ${on ? `boost theme-${pw}` : ""} ${open ? "" : "opacity-45"}`}>
+                    <p className="font-semibold"><span className={on ? "boost-icon" : ""}>{POWER_ICON[pw]}</span> {POWER_LABEL[pw]}</p>
                     <p className="text-xs text-ink-2">{open ? POWER_BLURB[pw] : status.next ? "Already used this season." : "Available once fixtures are out."}</p>
                   </button>
                 );
@@ -299,7 +302,7 @@ export default function TeamBuilder(props: Props) {
 
             {power === "twelfth_man" && (
               <div className="card mt-3 p-4">
-                <p className="text-sm font-semibold">Your secret 12TH MAN</p>
+                <p className="text-sm font-semibold">🤫 Your secret 12TH MAN</p>
                 <p className="text-xs text-ink-2">Anyone from {nextCodes.join(" or ")} who isn&apos;t in your XI. No credits needed. Only you can see this until the match ends.</p>
                 {twelfthPlayer && (
                   <div className="mt-3 flex items-center gap-3 rounded-xl bg-gold/10 p-2">

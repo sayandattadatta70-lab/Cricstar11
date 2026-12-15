@@ -39,7 +39,7 @@ export default async function Profile() {
               <p className="num text-xl">{season.subs.league.limit - season.subs.league.used}<span className="text-sm text-ink-2"> / {season.subs.league.limit}</span></p>
             </div>
             <div className="rounded-xl border border-line p-3">
-              <p className="text-xs text-ink-2">Playoff subs (fresh at Qualifier 1)</p>
+              <p className="text-xs text-ink-2">Playoff subs (10 + unused league subs)</p>
               <p className="num text-xl">{season.subs.playoff.limit - season.subs.playoff.used}<span className="text-sm text-ink-2"> / {season.subs.playoff.limit}</span></p>
             </div>
           </div>
@@ -61,7 +61,10 @@ export default async function Profile() {
             );
           })}
         </ul>
-        <a href="/about" className="mt-8 block rounded-xl border border-line p-3 text-sm text-ink-2 hover:text-ink">
+        <a href="/rules" className="mt-8 block rounded-xl border border-line p-3 text-sm text-ink-2 hover:text-ink">
+          📖 Full rules: team, substitutions, boosters, points →
+        </a>
+        <a href="/about" className="mt-2 block rounded-xl border border-line p-3 text-sm text-ink-2 hover:text-ink">
           About CRICSTAR 11 · created by Sayan Datta →
         </a>
         <form action="/auth/signout" method="post" className="mt-8">

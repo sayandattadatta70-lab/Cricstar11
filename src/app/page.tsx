@@ -26,10 +26,11 @@ export default async function Home() {
             <p className="mt-1 text-sm text-ink-2">
               {hasTeam
                 ? subs ? `Your season team is set · ${subs.limit - subs.used} of ${subs.limit} substitutions left.` : "Your season team is set. Changes are free until Match 1."
-                : "Build one team for the whole season. Changes are free until Match 1, then you get 120 substitutions."}
+                : "Build one team for the whole season. Changes are free until Match 1, then you get 120 substitutions (unused ones carry into the playoffs)."}
             </p>
           </div>
           <div className="flex gap-2">
+            <Link href="/rules" className="btn btn-ghost">Rules</Link>
             <Link href="/tournaments/ipl-2027" className="btn btn-ghost">Fixtures</Link>
             <Link href="/team" className="btn btn-gold">{hasTeam ? "My Team" : "Build my team"}</Link>
           </div>

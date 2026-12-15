@@ -19,6 +19,16 @@ export const POWER_BLURB: Record<Power, string> = {
   twelfth_man: "Pick one extra player outside your XI, free of credits, who scores double. Hidden from everyone until the match ends.",
 };
 
+export const POWER_ICON: Record<Power, string> = { foreign_2x: "✈️", indian_2x: "🇮🇳", twelfth_man: "🤫" };
+export const POWER_SHORT: Record<Power, string> = { foreign_2x: "OS 2X", indian_2x: "IND 2X", twelfth_man: "12TH 2X" };
+
+/** Does this player get the booster's 2x? (The 12TH MAN is checked by id elsewhere.) */
+export function eligibleFor(power: Power | null, p: { isOverseas: boolean }): boolean {
+  if (power === "foreign_2x") return p.isOverseas;
+  if (power === "indian_2x") return !p.isOverseas;
+  return false;
+}
+
 export interface Slot { isCaptain?: boolean; isViceCaptain?: boolean; isOverseas: boolean; isTwelfthMan?: boolean }
 
 /** Multiplier on a player's event points. The Winning Team Bonus is never multiplied. */

@@ -109,3 +109,13 @@ WK/Bowler/Batter 2X, Overseas 2X, Wild Card, Free Hit, 12TH MAN). Tests: 47 pass
   direct Commons file names. +2 (Sai Kishore, Saurabh Dubey) → 73 photos. Rejected: 5 files deleted from Commons
   (Brevis, Noor Ahmad, Stubbs, Omarzai, Abhishek Sharma), Riyan Parag (unlicensed franchise promo), Livingstone/
   Harshal Patel (distant, Harshal non-commercial), Tom Banton (doubtful stock), same-name people.
+
+## 15 Dec evening (live)
+- Unused league subs carry into the playoffs (10 + leftover). Rule version 4.
+- Points confirmed so far: Playing XI +4, each player in the winning team +4 (never multiplied), Player of the Match +20.
+- `/rules` page: every rule, animated booster cards. Booster themes (`.boost .theme-*`) on team cards; eligible players
+  get a booster badge. After lock, `match_teams()` shows every league-mate's team (12TH MAN hidden until completed),
+  with "also picked by" under each player.
+- Rank ▲▼: `leaderboard_snapshots` + `take_points_snapshot(match, 'innings_1'|'final')` (Admin buttons now; scoring
+  engine later); `league_standings` returns `movement`. Tests: 49 passing.
+- Declined: scraping unlicensed photos from Facebook/Instagram (copyright).

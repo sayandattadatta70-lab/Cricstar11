@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface MyLeague { id: string; name: string; invite_code: string; owner_id: string; member_count: number }
-export interface Standing { user_id: string; display_name: string; avatar_url: string | null; total_points: number; matches_played: number; rank: number }
+export interface Standing { user_id: string; display_name: string; avatar_url: string | null; total_points: number; matches_played: number; rank: number; movement: number | null }
 
 export async function myLeagues(sb: SupabaseClient, userId: string): Promise<MyLeague[]> {
   const { data } = await sb.from("league_members")

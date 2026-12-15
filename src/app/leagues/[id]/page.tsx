@@ -38,7 +38,7 @@ export default async function League({ params, searchParams }: {
       <section className="card mt-6 overflow-hidden">
         <header className="flex items-center justify-between border-b border-line px-5 py-3">
           <h2 className="font-display font-bold">Leaderboard</h2>
-          <span className="text-xs text-ink-2">Season total</span>
+          <span className="text-xs text-ink-2">Season total · ▲▼ since the last update</span>
         </header>
         <ol>
           {rows.map((r) => (
@@ -52,6 +52,12 @@ export default async function League({ params, searchParams }: {
                 {r.display_name}{r.user_id === user?.id && <span className="ml-1.5 text-xs text-cyan">you</span>}
                 {r.user_id === league.owner_id && <span className="ml-1.5 text-xs text-gold">★</span>}
               </span>
+              {r.movement != null && r.movement !== 0 ? (
+                <span className={`rank-move num text-xs ${r.movement > 0 ? "text-win" : "text-loss"}`}
+                  aria-label={r.movement > 0 ? `up ${r.movement}` : `down ${-r.movement}`}>
+                  {r.movement > 0 ? "▲" : "▼"}{Math.abs(r.movement)}
+                </span>
+              ) : r.movement === 0 ? <span className="text-xs text-muted" aria-label="no change">–</span> : null}
               <span className="text-right">
                 <span className="num block text-lg">{r.total_points.toFixed(1)}</span>
                 <span className="block text-[11px] text-ink-2">{r.matches_played} played</span>

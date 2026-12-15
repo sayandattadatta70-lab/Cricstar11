@@ -295,11 +295,44 @@ describe("season-long team: substitutions and boosters", () => {
     await db.query("update public.matches set status = 'abandoned' where id = $1", [m2]);
     const s = await season(A);
     expect(s.phase).toBe("playoff");
-    expect(s.subs.playoff).toEqual({ limit: 10, used: 0 });
+    expect(s.subs.playoff).toMatchObject({ limit: 10, base: 10, used: 0 });     // A used all 120: nothing to carry
+    const sb = await season(B);
+    expect(sb.subs.playoff).toMatchObject({ limit: 130, base: 10 });           // B used none: 10 + 120 carried forward
     expect(s.subs.league.used).toBe(120);
     expect(s.boosters.find((b: { key: string }) => b.key === "foreign_2x").used).toBe(1);
     await as(A, () => save(swap("Tilak Varma", "Prithvi Shaw", swap("Naman Dhir", "Madhav Tiwari", swap("Ashwani Kumar", "Auqib Dar"))),
       "Sanju Samson", "Rohit Sharma", "indian_2x"));
+  });
+
+  it("shows league-mates' teams only after the lock, with the 12TH MAN hidden until completion", async () => {
+    // P1 hasn't started: A sees only their own team.
+    let r = await as(A, () => db.query<{ user_id: string; booster: string | null }>("select * from public.match_teams($1)", [p1]));
+    expect(r.rows.map((x) => x.user_id)).toEqual([A]);
+    // M3 is completed: A sees B's team, and B's 12TH MAN.
+    r = await as(A, () => db.query("select * from public.match_teams($1)", [m3]));
+    const b = (r.rows as { user_id: string; booster: string | null; twelfth_man_id: string | null }[]).find((x) => x.user_id === B)!;
+    expect(b.booster).toBe("twelfth_man");
+    expect(b.twelfth_man_id).toBe(pid("Virat Kohli"));
+    // Put M3 back to live: the 12TH MAN disappears for A but not for B.
+    await db.query("update public.matches set status = 'live' where id = $1", [m3]);
+    r = await as(A, () => db.query("select * from public.match_teams($1)", [m3]));
+    const hidden = (r.rows as { user_id: string; booster: string | null; twelfth_man_id: string | null }[]).find((x) => x.user_id === B)!;
+    expect([hidden.booster, hidden.twelfth_man_id]).toEqual([null, null]);
+    const own = (await as(B, () => db.query<{ user_id: string; twelfth_man_id: string | null }>("select * from public.match_teams($1)", [m3]))).rows.find((x) => x.user_id === B)!;
+    expect(own.twelfth_man_id).toBe(pid("Virat Kohli"));
+    await db.query("update public.matches set status = 'completed' where id = $1", [m3]);
+  });
+
+  it("shows rank movement between the last two snapshots", async () => {
+    const lid = (await as(A, () => db.query<{ id: string }>("select l.id from public.leagues l where l.name = 'Reveal League'"))).rows[0].id;
+    await db.query("insert into public.match_points (user_id, match_id, points) values ($1, $2, 50), ($3, $2, 10)", [A, m3, B]);
+    await expect(as(B, () => db.query("select public.take_points_snapshot($1, 'innings_1')", [m3]))).rejects.toThrow(/Admins/);
+    await as(ADMIN, () => db.query("select public.take_points_snapshot($1, 'innings_1')", [m3]));
+    await db.query("update public.match_points set points = 90 where user_id = $1 and match_id = $2", [B, m3]);
+    await as(ADMIN, () => db.query("select public.take_points_snapshot($1, 'final')", [m3]));
+    const s = await as(A, () => db.query<{ user_id: string; rank: string; movement: number }>("select * from public.league_standings($1)", [lid]));
+    expect(s.rows.map((x) => [x.user_id, Number(x.rank), x.movement])).toEqual([[B, 1, 1], [A, 2, -1]]);
+    await db.query("delete from public.match_points");
   });
 
   it("closes the team once every match has started", async () => {

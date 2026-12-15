@@ -43,6 +43,16 @@ async function setStatus(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+async function snapshot(formData: FormData) {
+  "use server";
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("take_points_snapshot", {
+    p_match_id: String(formData.get("id")), p_checkpoint: String(formData.get("checkpoint")),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/", "layout");
+}
+
 export default async function Admin() {
   const { supabase, profile } = await getSessionUser();
   if (!profile?.is_admin) notFound();
@@ -112,6 +122,19 @@ export default async function Admin() {
               </select>
               <button className="btn btn-ghost text-sm">Update</button>
             </form>
+            {m.status !== "upcoming" && (
+              <div className="flex w-full gap-2 sm:w-auto">
+                {(["innings_1", "final"] as const).map((cp) => (
+                  <form key={cp} action={snapshot}>
+                    <input type="hidden" name="id" value={m.id} />
+                    <input type="hidden" name="checkpoint" value={cp} />
+                    <button className="btn btn-cyan text-xs" title="Saves everyone's season total for the rank arrows">
+                      Ranks: {cp === "innings_1" ? "after 1st innings" : "match end"}
+                    </button>
+                  </form>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

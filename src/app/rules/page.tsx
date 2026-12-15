@@ -1,0 +1,150 @@
+import Link from "next/link";
+import { POWER_BLURB, POWER_ICON, POWER_LABEL, type Power } from "@/lib/powers";
+
+export const metadata = { title: "Rules · CRICSTAR 11" };
+
+const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string; boosted: boolean }[] }[] = [
+  {
+    key: "foreign_2x",
+    how: ["Every overseas player in your XI scores double for that match.", "Stacks with captain and vice-captain: an overseas captain scores 4x, an overseas vice-captain 3x."],
+    sample: [{ name: "Overseas batter", tag: "✈ 2X", boosted: true }, { name: "Indian bowler", tag: "1x", boosted: false }],
+  },
+  {
+    key: "indian_2x",
+    how: ["Every Indian player in your XI scores double for that match.", "Stacks with captain and vice-captain: an Indian captain scores 4x, an Indian vice-captain 3x."],
+    sample: [{ name: "Indian all-rounder", tag: "🇮🇳 2X", boosted: true }, { name: "Overseas keeper", tag: "1x", boosted: false }],
+  },
+  {
+    key: "twelfth_man",
+    how: ["Pick one extra player from either team in the next match who isn't in your XI. He costs no credits and scores 2x.",
+      "Completely secret: nobody else (not even admins) can see who you picked, or that you used it, until the match is completed. Then everyone in your leagues sees it."],
+    sample: [{ name: "??? Mystery player", tag: "🤫 2X", boosted: true }, { name: "Revealed after the match", tag: "", boosted: false }],
+  },
+];
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="card mt-5 scroll-mt-6 p-6">
+      <h2 className="font-display text-xl font-extrabold">{title}</h2>
+      <div className="mt-3 space-y-2 text-sm leading-relaxed text-ink-2">{children}</div>
+    </section>
+  );
+}
+
+export default function Rules() {
+  return (
+    <div className="mx-auto max-w-3xl px-5 py-8">
+      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-cyan">How to play</p>
+      <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight text-grad">Rules</h1>
+      <p className="mt-2 text-sm text-ink-2">IPL 2027 · season-long fantasy. These rules are enforced by the app itself, so a team that breaks them can&apos;t be saved.</p>
+      <nav className="mt-4 flex flex-wrap gap-2 text-xs">
+        {[["team", "Your team"], ["subs", "Substitutions"], ["cvc", "Captain & VC"], ["boosters", "Boosters"], ["points", "Points"],
+          ["locks", "Deadlines & privacy"], ["leagues", "Leagues & ranks"]].map(([id, t]) => (
+          <a key={id} href={`#${id}`} className="chip">{t}</a>
+        ))}
+      </nav>
+
+      <Section id="team" title="🏏 Your team">
+        <p>Build <b className="text-ink">one team of 11 players for the whole season</b>, from all ten IPL squads.</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Budget: <b className="text-ink">100 credits</b>. Each player has a credit price.</li>
+          <li>At least <b className="text-ink">1 wicketkeeper, 3 batters, 1 all-rounder and 3 bowlers</b>.</li>
+          <li>At most <b className="text-ink">4 overseas</b> players (so at least 7 Indian players).</li>
+          <li>At most <b className="text-ink">6 players from any one IPL team</b>.</li>
+          <li>Your team carries over from match to match. In each match, only your players who are in that match can score.</li>
+        </ul>
+      </Section>
+
+      <Section id="subs" title="🔁 Substitutions">
+        <ul className="list-disc space-y-1 pl-5">
+          <li><b className="text-ink">Before Match 1:</b> unlimited changes.</li>
+          <li><b className="text-ink">League stage:</b> 120 substitutions in total.</li>
+          <li><b className="text-ink">Playoffs</b> (Qualifier 1 to the Final): 10 substitutions <b className="text-ink">plus every league substitution you didn&apos;t use</b>, carried forward.</li>
+          <li>Only the <b className="text-ink">net change at each match deadline</b> counts. Swap a player out and back in before the deadline and it costs nothing.</li>
+          <li>Joined late? You get the <b className="text-ink">full</b> allowance and all boosters. Your first team is free.</li>
+          <li>Abandoned matches don&apos;t refund substitutions.</li>
+        </ul>
+      </Section>
+
+      <Section id="cvc" title="⭐ Captain & vice-captain">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Captain scores <b className="text-gold">2x</b>, vice-captain <b className="text-cyan">1.5x</b>.</li>
+          <li>You can change them before any match deadline. Changing captain or vice-captain doesn&apos;t use a substitution.</li>
+          <li>Boosts multiply: an overseas captain with Foreign Player 2X on scores 2 × 2 = <b className="text-ink">4x</b>.</li>
+        </ul>
+      </Section>
+
+      <section id="boosters" className="mt-5 scroll-mt-6">
+        <div className="card p-6">
+          <h2 className="font-display text-xl font-extrabold">⚡ Boosters</h2>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
+            <li>Each booster can be used <b className="text-ink">once per season</b>, in the league stage or the playoffs.</li>
+            <li><b className="text-ink">One booster per match.</b> It applies only to the next match and doesn&apos;t carry over.</li>
+            <li>Pick it on My Team before the deadline; you can change or remove it until then.</li>
+            <li>Not refunded if the match is abandoned.</li>
+            <li>The winning-team bonus is <b className="text-ink">never</b> boosted. Whether the Playing XI and Player of the Match bonuses are boosted will be confirmed with the full points table.</li>
+            <li>Once the match locks, your team is shown in your booster&apos;s theme to everyone in your leagues, and the players who get the boost carry its badge. (The 12TH MAN stays secret until the match ends.)</li>
+          </ul>
+        </div>
+        <div className="mt-4 grid gap-4">
+          {BOOSTERS.map((b) => (
+            <div key={b.key} className={`card boost theme-${b.key} p-5`}>
+              <div className="flex items-center gap-3">
+                <span className="boost-icon text-3xl" aria-hidden>{POWER_ICON[b.key]}</span>
+                <div>
+                  <h3 className="font-display text-lg font-extrabold text-white">{POWER_LABEL[b.key]}</h3>
+                  <p className="text-xs text-white/75">{POWER_BLURB[b.key]}</p>
+                </div>
+              </div>
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-white/85">
+                {b.how.map((h) => <li key={h}>{h}</li>)}
+              </ul>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Example">
+                {b.sample.map((s) => (
+                  <div key={s.name} className={`flex items-center justify-between rounded-xl px-3 py-2 text-sm ${s.boosted ? "bg-white/10" : "bg-black/25 text-white/50"}`}>
+                    <span>{s.name}</span>
+                    {s.tag && <span className={`boost-badge ${s.boosted ? `badge-${b.key}` : "text-white/50"}`}>{s.tag}</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-muted">More boosters (Double Power, Triple Captain, Wild Card, Free Hit and others) may be added before the season.</p>
+      </section>
+
+      <Section id="points" title="📊 Points">
+        <p>Confirmed so far:</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><b className="text-ink">+4</b> for each of your players named in the official Playing XI.</li>
+          <li><b className="text-ink">+4</b> for each of your players in the team that wins the match (3 winning players = +12). Never multiplied by captain, vice-captain or boosters; nothing for a tie, no result or an abandoned match.</li>
+          <li><b className="text-ink">+20</b> for the official Player of the Match.</li>
+        </ul>
+        <p>Points for runs, wickets, catches, strike rate, economy and so on will be published here once the full points table is approved.</p>
+        <p>Super Over: only players in your team (and your 12TH MAN) score; there are no new substitutions.</p>
+        <p>Impact Players score for whatever they actually do; nobody is swapped automatically.</p>
+      </Section>
+
+      <Section id="locks" title="🔒 Deadlines & privacy">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Your team locks at each match&apos;s <b className="text-ink">scheduled start time</b> (IST). Changes after that count for the following match.</li>
+          <li>Before a match locks, nobody can see your team. After it locks, everyone in your leagues can see each other&apos;s teams, boosters and who picked which players.</li>
+          <li>The 12TH MAN is the exception: hidden until the match is completed.</li>
+        </ul>
+      </Section>
+
+      <Section id="leagues" title="👥 Leagues & rankings">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Start a private league and share its 6-letter code or invite link, or join a friend&apos;s.</li>
+          <li>Leagues rank everyone by total season points.</li>
+          <li>Ranks are updated after the <b className="text-ink">1st innings</b> and again at the <b className="text-ink">end of every match</b>; ▲ and ▼ show how many places you moved.</li>
+          <li>Free to play. No entry fees, no cash prizes.</li>
+        </ul>
+      </Section>
+
+      <p className="mt-6 text-center text-xs text-muted">
+        <Link href="/about" className="underline">About CRICSTAR 11</Link> · created by Sayan Datta
+      </p>
+    </div>
+  );
+}
