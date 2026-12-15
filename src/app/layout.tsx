@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Nav from "@/components/Nav";
-import BackgroundArt, { PageCover } from "@/components/BackgroundArt";
+import BackgroundArt from "@/components/BackgroundArt";
 import TopBar from "@/components/TopBar";
 import { getSessionUser } from "@/lib/supabase/server";
 
@@ -29,8 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {profile && <Nav isAdmin={!!profile.is_admin} />}
         <main className={profile ? "pb-24 md:pb-10 md:pl-60" : ""}>
           <TopBar />
-          <PageCover />
-          <div className="relative">{children}</div>
+          {children}
         </main>
       </body>
     </html>

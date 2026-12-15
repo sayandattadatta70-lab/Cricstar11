@@ -146,7 +146,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             ].map((b, i) => (
               <Reveal key={b.k} delay={i * 90}>
                 <div className={`card boost theme-${b.k} h-full p-5`}>
-                  <BoosterIcon power={b.k} tile />
+                  <BoosterIcon power={b.k} tile size={56} />
                   <p className="mt-3 font-semibold text-white">{b.name}</p>
                   <p className="mt-1 text-sm text-white/75">{b.text}</p>
                 </div>

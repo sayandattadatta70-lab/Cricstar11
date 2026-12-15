@@ -131,7 +131,7 @@ export default function Rules() {
           {BOOSTERS.map((b) => (
             <div key={b.key} className={`card boost theme-${b.key} p-5`}>
               <div className="flex items-center gap-3">
-                <BoosterIcon power={b.key} tile className="boost-icon h-12 w-12" />
+                <BoosterIcon power={b.key} tile size={60} className="boost-icon" />
                 <div>
                   <h3 className="font-display text-lg font-extrabold text-white">{POWER_LABEL[b.key]}</h3>
                   <p className="text-xs text-white/75">{POWER_BLURB[b.key]}</p>
