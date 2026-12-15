@@ -25,7 +25,11 @@ export default async function MyTeam() {
   ]);
   if (!rules) notFound();
   const franchises = franchisesRes.data ?? [];
-  const pool = await getPool(sb, T, franchises.map((f) => f.id));
+  const [pool, totalsRes] = await Promise.all([
+    getPool(sb, T, franchises.map((f) => f.id)),
+    sb.from("player_season_totals").select("player_id, matches, points").eq("tournament_id", T),
+  ]);
+  const totals = Object.fromEntries((totalsRes.data ?? []).map((t) => [t.player_id, { points: Number(t.points), matches: t.matches }]));
   const ms = seasonRes.data as MySeason;
   const code = (id: string) => franchises.find((f) => f.id === id)?.code ?? "?";
   const nm = ms.next_match;
@@ -52,6 +56,7 @@ export default async function MyTeam() {
       tournamentId={T}
       rules={rules.rules}
       pool={pool}
+      totals={totals}
       teamCodes={franchises.map((f) => f.code)}
       status={status}
       saved={cur ? { playerIds: cur.player_ids, captainId: cur.captain_id, viceCaptainId: cur.vice_captain_id, power: cur.booster, twelfthManId: cur.twelfth_man_id } : null}

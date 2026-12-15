@@ -161,6 +161,25 @@ describe("private leagues", () => {
 
 
 
+describe("player stats and live scores", () => {
+  it("lets everyone read per-player match stats and season totals, but only admins write them", async () => {
+    const mid = (await db.query<{ id: string }>(`insert into public.matches (tournament_id, match_number, team1_id, team2_id, scheduled_start)
+      values ($1, 901, 'ipl-2027-csk', 'ipl-2027-mi', now() - interval '3 hours') returning id`, [T])).rows[0].id;
+    await expect(as(A, () => db.query("insert into public.player_match_stats (match_id, player_id, points) values ($1, $2, 50)", [mid, pid("Sanju Samson")])))
+      .rejects.toThrow();
+    await as(ADMIN, () => db.query(`insert into public.player_match_stats (match_id, player_id, stats, points, win_bonus) values
+      ($1, $2, '{"runs": 52, "balls": 30}', 101, 4), ($1, $3, '{"wickets": 3}', 128, 0)`, [mid, pid("Sanju Samson"), pid("Jasprit Bumrah")]));
+    await as(ADMIN, () => db.query(`update public.matches set live = '{"innings":[{"team":"CSK","runs":182,"wickets":6,"overs":"20.0"}],"status":"MI 40/1"}' where id = $1`, [mid]));
+    const t = await as(A, () => db.query<{ player_id: string; points: string; runs: number; matches: number }>(
+      "select * from public.player_season_totals where tournament_id = $1 order by points desc", [T]));
+    expect(t.rows.map((r) => [r.player_id, Number(r.points)])).toEqual([[pid("Jasprit Bumrah"), 128], [pid("Sanju Samson"), 105]]);
+    expect(t.rows[1].runs).toBe(52);
+    const live = await as(A, () => db.query<{ live: { status: string } }>("select live from public.matches where id = $1", [mid]));
+    expect(live.rows[0].live.status).toBe("MI 40/1");
+    await db.query("delete from public.matches where id = $1", [mid]);
+  });
+});
+
 describe("season-long team: squad rules", () => {
   beforeAll(async () => { await db.exec("delete from public.matches"); });
   it("saves before any fixture exists, for free, with no booster", async () => {

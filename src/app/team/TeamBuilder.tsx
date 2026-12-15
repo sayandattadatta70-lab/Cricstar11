@@ -3,6 +3,7 @@ import BoosterIcon from "@/components/BoosterIcon";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PlayerAvatar from "@/components/PlayerAvatar";
+import PlayerStatsSheet from "@/components/PlayerStatsSheet";
 import type { PoolPlayer } from "@/lib/data";
 import { eligibleFor, POWER_BLURB, POWER_LABEL, POWER_SHORT, POWERS, type Power } from "@/lib/powers";
 import { blockReason, ROLE_LABEL, summarise, validateSquad, type Role, type SquadRules } from "@/lib/rules";
@@ -23,6 +24,7 @@ interface Props {
   tournamentId: string;
   rules: SquadRules;
   pool: PoolPlayer[];
+  totals: Record<string, { points: number; matches: number }>;
   teamCodes: string[];
   status: SeasonStatus;
   saved: { playerIds: string[]; captainId: string; viceCaptainId: string; power: Power | null; twelfthManId: string | null } | null;
@@ -47,6 +49,10 @@ export default function TeamBuilder(props: Props) {
   const [team, setTeam] = useState<string>("ALL");
   const [origin, setOrigin] = useState<"ALL" | "IND" | "OS">("ALL");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"points" | "credits_hi" | "credits_lo" | "value" | "name">("points");
+  const [only, setOnly] = useState<"ALL" | "NEXT" | "PICKED" | "SCORED">("ALL");
+  const [statsFor, setStatsFor] = useState<PoolPlayer | null>(null);
+  const pts = (id: string) => props.totals[id]?.points ?? 0;
   const [flash, setFlash] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
@@ -74,7 +80,14 @@ export default function TeamBuilder(props: Props) {
     (role === "ALL" || p.role === role) &&
     (team === "ALL" || p.franchiseCode === team) &&
     (origin === "ALL" || (origin === "OS" ? p.isOverseas : !p.isOverseas)) &&
-    (!query || p.name.toLowerCase().includes(query.toLowerCase())));
+    (!query || p.name.toLowerCase().includes(query.toLowerCase())) &&
+    (only === "ALL" || (only === "NEXT" ? nextCodes.includes(p.franchiseCode) : only === "PICKED" ? picked.includes(p.id) : pts(p.id) !== 0)))
+    .sort((a, b) =>
+      sort === "points" ? pts(b.id) - pts(a.id) || b.credits - a.credits :
+      sort === "credits_hi" ? b.credits - a.credits :
+      sort === "credits_lo" ? a.credits - b.credits :
+      sort === "value" ? pts(b.id) / b.credits - pts(a.id) / a.credits || b.credits - a.credits :
+      a.name.localeCompare(b.name));
 
   function toggle(p: PoolPlayer) {
     if (locked) return;
@@ -192,6 +205,22 @@ export default function TeamBuilder(props: Props) {
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search player"
                 className="min-w-40 flex-1 rounded-full border border-line bg-transparent px-3 py-1 text-sm outline-none focus:border-cyan" />
             </div>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <label className="flex shrink-0 items-center gap-1.5 rounded-full border border-cyan/40 bg-cyan/[.08] px-3 py-1 text-sm text-cyan">
+                <span aria-hidden>⇅</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort players"
+                  className="bg-transparent text-sm text-cyan outline-none [&>option]:bg-[#0a1430] [&>option]:text-ink">
+                  <option value="points">Points: high to low</option>
+                  <option value="value">Value: points per credit</option>
+                  <option value="credits_hi">Credits: high to low</option>
+                  <option value="credits_lo">Credits: low to high</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
+              </label>
+              {([["ALL", "All players"], ["NEXT", "Plays next match"], ["SCORED", "Has scored points"], ["PICKED", "My selection"]] as const).map(([k, l]) => (
+                <button key={k} className="chip shrink-0" data-on={only === k} onClick={() => setOnly(k)}>{l}</button>
+              ))}
+            </div>
           </div>
 
           {/* Player list */}
@@ -200,7 +229,7 @@ export default function TeamBuilder(props: Props) {
               const on = picked.includes(p.id);
               const why = on ? null : blockReason(selected, p, rules);
               return (
-                <li key={p.id}>
+                <li key={p.id} className="relative">
                   <button onClick={() => toggle(p)} disabled={locked}
                     className={`card flex w-full items-center gap-3 p-3 text-left transition-all ${
                       on ? "!border-gold shadow-[0_0_0_1px_var(--color-gold),0_0_24px_-6px_var(--color-gold)]" : why ? "opacity-55" : "hover:!border-cyan/50"}`}>
@@ -215,13 +244,22 @@ export default function TeamBuilder(props: Props) {
                       </p>
                       {why && <p className="truncate text-[11px] text-muted">{why}</p>}
                     </div>
-                    <div className="text-right">
+                    <div className="w-14 text-right">
+                      <p className="num text-lg">{pts(p.id).toFixed(0)}</p>
+                      <p className="text-[10px] uppercase text-ink-2">{props.totals[p.id]?.matches ?? 0} m · pts</p>
+                    </div>
+                    <div className="w-12 text-right">
                       <p className="num text-lg text-gold">{p.credits.toFixed(1)}</p>
                       <p className="text-[10px] uppercase text-ink-2">credits</p>
                     </div>
                     <span className={`flex h-8 w-8 items-center justify-center rounded-full border text-lg ${on ? "border-gold bg-gold text-bg" : "border-line text-ink-2"}`}>
                       {on ? "✓" : "+"}
                     </span>
+                  </button>
+                  {/* Tap the photo for real stats and points, match by match */}
+                  <button onClick={() => setStatsFor(p)} aria-label={`${p.name}: stats and points`}
+                    className="press absolute left-3 top-1/2 h-11 w-11 -translate-y-1/2 rounded-full">
+                    <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-cyan text-[9px] font-black text-bg">i</span>
                   </button>
                 </li>
               );
@@ -346,6 +384,7 @@ export default function TeamBuilder(props: Props) {
           )}
         </>
       )}
+      {statsFor && <PlayerStatsSheet p={statsFor} onClose={() => setStatsFor(null)} />}
     </div>
   );
 }
