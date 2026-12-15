@@ -81,7 +81,7 @@ export default function BoosterIcon({ power, className = "", tile = false, size 
   const svg = (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"
       aria-hidden className={tile ? "" : `inline-block align-[-0.14em] ${className}`}
-      style={{ color, width: size ?? (tile ? 22 : "1em"), height: size ?? (tile ? 22 : "1em"), filter: `drop-shadow(0 0 6px ${color}66)` }}>
+      style={{ color, width: size ?? (tile ? 25 : "1em"), height: size ?? (tile ? 25 : "1em"), filter: `drop-shadow(0 0 6px ${color}66)` }}>
       <Glyph power={power} />
     </svg>
   );
