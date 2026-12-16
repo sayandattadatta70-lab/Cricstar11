@@ -246,6 +246,8 @@ export default function Rules() {
           <li>Once it starts, everyone in your leagues sees the team you locked for that match (never changes you make afterwards for later matches), your booster, and who picked which players.</li>
           <li>During and after a match, tap any player to see how many people in your private league picked him and who made him captain or vice-captain.</li>
           <li>The 12TH MAN is the exception: hidden until the match is completed.</li>
+          <li><b className="text-ink">After the toss</b>, the Playing XIs and impact subs are marked everywhere: players show ▶ PLAYING, IMPACT SUB or NOT PLAYING, and My Team warns you if any of your players are left out.</li>
+          <li>Your <b className="text-ink">display name</b> can be changed once per season. Your email comes from Google and can&apos;t be changed.</li>
         </ul>
       </Section>
 
@@ -265,6 +267,4 @@ export default function Rules() {
       </p>
     </div>
   );
-}  <li><b className="text-ink">After the toss</b>, the Playing XIs and impact subs are marked everywhere: players show ▶ PLAYING, IMPACT SUB or NOT PLAYING, and My Team warns you if any of your players are left out.</li>
-          <li>Your <b className="text-ink">display name</b> can be changed once per season. Your email comes from Google and can&apos;t be changed.</li>
-        
+}
