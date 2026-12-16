@@ -18,9 +18,9 @@ type Fr = { id: string; code: string; name: string };
 interface MatchRow {
   id: string; tournament_id: string; external_id: string | null; scheduled_start: string; status: string;
   last_polled_at: string | null; ended_at: string | null; settled: boolean; innings1_snap: boolean; finalised_at: string | null;
-  potm_player_id: string | null; playing_xi: string[] | null; winner_code: string | null; team1: Fr; team2: Fr;
+  potm_player_id: string | null; playing_xi: string[] | null; impact_subs: string[] | null; winner_code: string | null; team1: Fr; team2: Fr;
 }
-const COLS = "id, tournament_id, external_id, scheduled_start, status, last_polled_at, ended_at, settled, innings1_snap, finalised_at, potm_player_id, playing_xi, winner_code, team1:franchises!matches_team1_id_fkey(id, code, name), team2:franchises!matches_team2_id_fkey(id, code, name)";
+const COLS = "id, tournament_id, external_id, scheduled_start, status, last_polled_at, ended_at, settled, innings1_snap, finalised_at, potm_player_id, playing_xi, impact_subs, winner_code, team1:franchises!matches_team1_id_fkey(id, code, name), team2:franchises!matches_team2_id_fkey(id, code, name)";
 
 const log = (action: string, extra: Record<string, unknown> = {}) => sb.from("engine_runs").insert({ action, ...extra });
 
@@ -110,9 +110,11 @@ async function score(matchId: string) {
   const mult = (rules?.rules as { multipliers: Multipliers }).multipliers;
   const stats = new Map((rows ?? []).map((r) => [r.player_id as string, r.stats as RawStats]));
   // Playing XI: set by an admin, otherwise everyone who appears in the scorecard.
-  const xi = new Set(m.playing_xi ?? [...stats.keys()]);
+  // Playing XI + impact subs: from the announced lineups (admin or feed), otherwise everyone in the scorecard.
+  const subs = new Set(m.impact_subs ?? []);
+  const xi = new Set([...(m.playing_xi ?? [...stats.keys()]), ...subs]);
   const abandoned = m.status === "abandoned";
-  const results = abandoned ? [] : playerResults({ stats, players: ours, xi, potm: m.potm_player_id, winnerCode: m.winner_code, format });
+  const results = abandoned ? [] : playerResults({ stats, players: ours, xi, impactSubs: subs, potm: m.potm_player_id, winnerCode: m.winner_code, format });
   const byId = new Map(results.map((r) => [r.player_id, r]));
   const now = new Date().toISOString();
   if (results.length) {

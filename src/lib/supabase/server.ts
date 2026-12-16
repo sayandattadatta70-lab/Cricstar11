@@ -25,7 +25,7 @@ export const getSessionUser = cache(async () => {
   if (!data.user) return { supabase, user: null, profile: null };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, display_name, avatar_url, email, is_admin")
+    .select("id, display_name, avatar_url, email, is_admin, name_changed_season")
     .eq("id", data.user.id)
     .single();
   return { supabase, user: data.user, profile };

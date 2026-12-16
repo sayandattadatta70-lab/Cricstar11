@@ -49,6 +49,26 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
       <LiveScore match={match} />
 
+      {match.lineup_at && (
+        <section className="card mt-5 p-4">
+          <h2 className="font-display text-lg font-extrabold">Lineups <span className="text-xs font-semibold text-win">· toss done</span></h2>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {[match.team1, match.team2].map((t) => {
+              const squad = pool.filter((p) => p.franchiseCode === t.code);
+              const xi = squad.filter((p) => match.playing_xi?.includes(p.id));
+              const subs = squad.filter((p) => match.impact_subs?.includes(p.id));
+              return (
+                <div key={t.code}>
+                  <p className="mb-1 text-sm font-bold" style={{ color: t.primary_color ?? undefined }}>{t.code} · Playing XI</p>
+                  <ol className="list-decimal space-y-0.5 pl-5 text-sm">{xi.map((p) => <li key={p.id}>{p.name}</li>)}</ol>
+                  {subs.length > 0 && <p className="mt-2 text-xs text-cyan">Impact subs: {subs.map((p) => p.name).join(", ")}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {!locked && (
         <div className="card mt-5 flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-ink-2">
           <span>Nobody can see anyone else&apos;s team before the match starts. At the scheduled start, teams in your leagues are revealed and you can tap any player to see who picked him.</span>
@@ -61,7 +81,8 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           {locked ? "No teams to show for this match." : "You haven't built your season team yet."}
         </div>
       ) : (
-        <MatchBoard teams={teams} players={players} leagues={leagues.map((l) => ({ id: l.id, name: l.name }))} codes={codes} locked={locked} />
+        <MatchBoard teams={teams} players={players} leagues={leagues.map((l) => ({ id: l.id, name: l.name }))} codes={codes} locked={locked}
+          lineup={match.lineup_at ? new Set([...(match.playing_xi ?? []), ...(match.impact_subs ?? [])]) : null} />
       )}
 
       <MatchPlayerPoints rows={playerRows} codes={codes} />

@@ -163,6 +163,18 @@ describe("private leagues", () => {
 
 
 
+describe("profile rules", () => {
+  it("lets you change your display name once per season and never your email", async () => {
+    const upd = (sql: string, v: unknown[]) => as(B, () => db.query(sql, v));
+    await expect(upd("update public.profiles set email = 'x@evil.test' where id = $1", [B])).rejects.toThrow(/can't be changed/);
+    await upd("update public.profiles set display_name = 'Bobby' where id = $1", [B]);
+    await expect(upd("update public.profiles set display_name = 'Robert' where id = $1", [B])).rejects.toThrow(/once per season/);
+    await expect(upd("update public.profiles set name_changed_season = null, display_name = 'Robert' where id = $1", [B])).rejects.toThrow(/once per season/);
+    const r = await db.query<{ display_name: string }>("select display_name from public.profiles where id = $1", [B]);
+    expect(r.rows[0].display_name).toBe("Bobby");
+  });
+});
+
 describe("player stats and live scores", () => {
   it("lets everyone read per-player match stats and season totals, but only admins write them", async () => {
     const mid = (await db.query<{ id: string }>(`insert into public.matches (tournament_id, match_number, team1_id, team2_id, scheduled_start)
@@ -176,6 +188,10 @@ describe("player stats and live scores", () => {
       "select * from public.player_season_totals where tournament_id = $1 order by points desc", [T]));
     expect(t.rows.map((r) => [r.player_id, Number(r.points)])).toEqual([[pid("Jasprit Bumrah"), 128], [pid("Sanju Samson"), 105]]);
     expect(t.rows[1].runs).toBe(52);
+    await as(ADMIN, () => db.query("update public.matches set playing_xi = $2, impact_subs = $3, lineup_at = now() where id = $1", [mid, [pid("Sanju Samson")], [pid("Jasprit Bumrah")]]));
+    await expect(as(A, () => db.query("update public.matches set playing_xi = '{}' where id = $1 returning id", [mid]))).resolves.toMatchObject({ rows: [] });
+    const lu = await as(A, () => db.query<{ playing_xi: string[]; impact_subs: string[] }>("select playing_xi, impact_subs from public.matches where id = $1", [mid]));
+    expect([lu.rows[0].playing_xi, lu.rows[0].impact_subs]).toEqual([[pid("Sanju Samson")], [pid("Jasprit Bumrah")]]);
     const live = await as(A, () => db.query<{ live: { status: string } }>("select live from public.matches where id = $1", [mid]));
     expect(live.rows[0].live.status).toBe("MI 40/1");
     await db.query("delete from public.matches where id = $1", [mid]);
@@ -357,6 +373,15 @@ describe("season-long team: substitutions and boosters", () => {
     const s = await as(A, () => db.query<{ user_id: string; rank: string; movement: number }>("select * from public.league_standings($1)", [lid]));
     expect(s.rows.map((x) => [x.user_id, Number(x.rank), x.movement])).toEqual([[B, 1, 1], [A, 2, -1]]);
     await db.query("delete from public.match_points");
+  });
+
+  it("after a 12TH MAN match, the team goes back to the plain 11 with no booster", async () => {
+    const ms = await as(B, () => db.query<{ my_season: { current: { player_ids: string[]; booster: string | null; twelfth_man_id: string | null } } }>(
+      "select public.my_season($1)", [T]));
+    const cur = ms.rows[0].my_season.current;
+    expect(cur.player_ids).toHaveLength(11);
+    expect(cur.player_ids).not.toContain(pid("Virat Kohli"));            // the 12TH MAN never joined the XI
+    expect([cur.booster, cur.twelfth_man_id]).toEqual([null, null]);
   });
 
   it("shows a matchday-by-matchday season log to you and your league-mates only", async () => {

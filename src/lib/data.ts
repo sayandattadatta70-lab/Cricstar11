@@ -16,6 +16,7 @@ export interface Match {
   team1: Franchise;
   team2: Franchise;
   live?: { innings?: { team: string; runs: number; wickets: number; overs: string }[]; status?: string; updated_at?: string } | null;
+  playing_xi?: string[] | null; impact_subs?: string[] | null; lineup_at?: string | null;
 }
 export interface PoolPlayer {
   id: string;
@@ -33,7 +34,7 @@ export interface PoolPlayer {
   photoSource: string | null;
 }
 
-const MATCH_COLS = `id, match_number, venue, scheduled_start, status, stage, live,
+const MATCH_COLS = `id, match_number, venue, scheduled_start, status, stage, live, playing_xi, impact_subs, lineup_at,
   team1:franchises!matches_team1_id_fkey(id, code, name, primary_color),
   team2:franchises!matches_team2_id_fkey(id, code, name, primary_color)`;
 

@@ -84,6 +84,20 @@ async function setMatchEngine(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+async function setLineup(formData: FormData) {
+  "use server";
+  const { supabase } = await requireAdmin();
+  const id = String(formData.get("id"));
+  const xi = formData.getAll("xi").map(String);
+  const subs = formData.getAll("sub").map(String).filter((x) => !xi.includes(x));
+  const { error } = await supabase.from("matches")
+    .update({ playing_xi: xi.length ? xi : null, impact_subs: subs.length ? subs : null, lineup_at: xi.length ? new Date().toISOString() : null })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  await callEngine({ action: "rescore", match_id: id }).catch(() => undefined);
+  revalidatePath("/", "layout");
+}
+
 export default async function Admin() {
   const { supabase, profile } = await getSessionUser();
   if (!profile?.is_admin) notFound();
@@ -91,7 +105,7 @@ export default async function Admin() {
   const matches = await listMatches(supabase, T);
   const [{ data: runs }, { data: engineRows }] = await Promise.all([
     supabase.from("engine_runs").select("at, action, ok, hits_today, hits_limit, note").order("at", { ascending: false }).limit(8),
-    supabase.from("matches").select("id, external_id, potm_player_id, last_polled_at, ended_at, finalised_at, team1_id, team2_id").eq("tournament_id", T),
+    supabase.from("matches").select("id, external_id, potm_player_id, last_polled_at, ended_at, finalised_at, team1_id, team2_id, playing_xi, impact_subs, lineup_at").eq("tournament_id", T),
   ]);
   const eng = new Map((engineRows ?? []).map((r) => [r.id, r]));
   const lastHits = (runs ?? []).find((r) => r.hits_today != null);
@@ -199,6 +213,40 @@ export default async function Admin() {
                     {e?.finalised_at ? "✓ Points final" : e?.ended_at ? (e.potm_player_id ? "Ended · finalising" : "Ended · waiting for Player of the Match") : e?.last_polled_at ? `Last update ${new Date(e.last_polled_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })}` : e?.external_id ? "Linked · waiting for the start" : "Not linked to CricketData yet"}
                   </span>
                 </form>
+              );
+            })()}
+            {(() => {
+              const e = eng.get(m.id);
+              const xi = new Set(e?.playing_xi ?? []), subs = new Set(e?.impact_subs ?? []);
+              return (
+                <details className="w-full rounded-xl border border-white/[.08] p-3 text-sm">
+                  <summary className="cursor-pointer font-semibold">
+                    Lineups after the toss {e?.lineup_at ? `· ✓ ${xi.size} in XIs, ${subs.size} impact subs` : "· not announced"}
+                  </summary>
+                  <form action={setLineup} className="mt-3">
+                    <input type="hidden" name="id" value={m.id} />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {[m.team1.code, m.team2.code].map((code) => (
+                        <div key={code}>
+                          <p className="mb-1 text-xs font-bold text-gold">{code} · tick XI (11) and impact subs</p>
+                          <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
+                            {photoPlayers.filter((p) => p.code === code).map((p) => (
+                              <li key={p.id} className="flex items-center justify-between gap-2 text-xs">
+                                <span className="truncate">{p.name}</span>
+                                <span className="flex shrink-0 gap-2">
+                                  <label className="flex items-center gap-1"><input type="checkbox" name="xi" value={p.id} defaultChecked={xi.has(p.id)} /> XI</label>
+                                  <label className="flex items-center gap-1"><input type="checkbox" name="sub" value={p.id} defaultChecked={subs.has(p.id)} /> Sub</label>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                    <button className="btn btn-cyan mt-3 text-xs">Publish lineups</button>
+                    <p className="mt-1 text-[11px] text-ink-2">Everyone sees Playing / Impact sub / Not playing badges straight away. Untick everything and publish to clear.</p>
+                  </form>
+                </details>
               );
             })()}
             {m.status !== "upcoming" && (

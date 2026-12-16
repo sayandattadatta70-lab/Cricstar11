@@ -49,7 +49,7 @@ export const POINTS: Record<Format, PointsTable> = {
       dotBallsPerPoint: 1, wicket: 30, lbwBowled: 8,
       hauls: [{ at: 3, pts: 10 }, { at: 4, pts: 15 }, { at: 5, pts: 25 }],
       maiden: 25, hatTrick: 50,
-      ecoMinOvers: 2,
+      ecoMinOvers: 1,
       economy: [
         { label: "Below 5", max: 4.99, pts: 16 },
         { label: "5 – 5.99", min: 5, max: 5.99, pts: 14 },

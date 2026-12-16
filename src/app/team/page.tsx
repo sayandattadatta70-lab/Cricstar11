@@ -31,6 +31,10 @@ export default async function MyTeam() {
   ]);
   const totals = Object.fromEntries((totalsRes.data ?? []).map((t) => [t.player_id, { points: Number(t.points), matches: t.matches }]));
   const ms = seasonRes.data as MySeason;
+  // Lineups for the next match, once the toss has happened.
+  const { data: lu } = ms.next_match
+    ? await sb.from("matches").select("playing_xi, impact_subs, lineup_at").eq("id", ms.next_match.id).single()
+    : { data: null };
   const code = (id: string) => franchises.find((f) => f.id === id)?.code ?? "?";
   const nm = ms.next_match;
 
@@ -41,6 +45,7 @@ export default async function MyTeam() {
       start: formatStart(nm.scheduled_start),
       codes: [code(nm.team1_id), code(nm.team2_id)],
       stageLabel: nm.stage === "league" ? "" : STAGE_LABEL[nm.stage],
+      lineup: lu?.lineup_at ? { xi: lu.playing_xi ?? [], subs: lu.impact_subs ?? [] } : null,
     } : null,
     seasonOver: ms.season_over,
     phase: ms.phase,

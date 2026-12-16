@@ -13,8 +13,9 @@ export interface BoardPlayer { id: string; name: string; role: Role; isOverseas:
 
 // The match screen's teams. Tap any player to see, league by league, how many members picked him
 // and who made him captain or vice-captain. Only after the match starts (before that, only your own team exists here).
-export default function MatchBoard({ teams, players, leagues, codes, locked }: {
+export default function MatchBoard({ teams, players, leagues, codes, locked, lineup }: {
   teams: TeamRow[]; players: BoardPlayer[]; leagues: { id: string; name: string }[]; codes: string[]; locked: boolean;
+  lineup: Set<string> | null;     // Playing XI + impact subs, once announced
 }) {
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const myLeagues = leagues.filter((l) => teams.some((t) => !t.is_me && t.league_ids.includes(l.id)));
@@ -72,7 +73,7 @@ export default function MatchBoard({ teams, players, leagues, codes, locked }: {
       {teams.length > 0 && (
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {(locked ? members : teams).map((t) => (
-            <TeamCard key={t.user_id} t={t} byId={byId} codes={codes} onTap={locked ? setOpen : null} />
+            <TeamCard key={t.user_id} t={t} byId={byId} codes={codes} lineup={lineup} onTap={locked ? setOpen : null} />
           ))}
         </div>
       )}
@@ -84,7 +85,7 @@ export default function MatchBoard({ teams, players, leagues, codes, locked }: {
   );
 }
 
-function TeamCard({ t, byId, codes, onTap }: { t: TeamRow; byId: Map<string, BoardPlayer>; codes: string[]; onTap: ((pid: string) => void) | null }) {
+function TeamCard({ t, byId, codes, lineup, onTap }: { t: TeamRow; byId: Map<string, BoardPlayer>; codes: string[]; lineup: Set<string> | null; onTap: ((pid: string) => void) | null }) {
   const xi = t.player_ids.map((pid) => byId.get(pid)).filter(Boolean) as BoardPlayer[];
   xi.sort((a, b) => Number(codes.includes(b.franchiseCode)) - Number(codes.includes(a.franchiseCode)));
   const twelfth = t.twelfth_man_id ? byId.get(t.twelfth_man_id) : null;
@@ -98,7 +99,8 @@ function TeamCard({ t, byId, codes, onTap }: { t: TeamRow; byId: Map<string, Boa
       </header>
       <ul className="mt-3 divide-y divide-white/10">
         {xi.map((p) => {
-          const plays = codes.includes(p.franchiseCode);
+          const inMatch = codes.includes(p.franchiseCode);
+          const plays = inMatch && (!lineup || lineup.has(p.id));
           const boosted = plays && eligibleFor(t.booster, p, p.id === t.captain_id);
           const row = (
             <>
@@ -108,7 +110,7 @@ function TeamCard({ t, byId, codes, onTap }: { t: TeamRow; byId: Map<string, Boa
                   {p.name}
                   {boosted && t.booster && POWER_SHORT[t.booster] && <span className={`boost-badge badge-${t.booster}`}>{POWER_SHORT[t.booster]}</span>}
                 </span>
-                <span className="block truncate text-[11px] text-ink-2">{p.franchiseCode} · {ROLE_LABEL[p.role]}{plays ? "" : " · not in this match"}</span>
+                <span className="block truncate text-[11px] text-ink-2">{p.franchiseCode} · {ROLE_LABEL[p.role]}{plays ? "" : inMatch ? " · not in the XI" : " · not in this match"}</span>
               </span>
               {p.id === t.captain_id && <span className="num rounded-full bg-gold px-2 py-0.5 text-xs text-bg">C</span>}
               {p.id === t.vice_captain_id && <span className="num rounded-full bg-cyan px-2 py-0.5 text-xs text-bg">VC</span>}

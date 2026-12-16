@@ -13,7 +13,8 @@ import { createClient } from "@/lib/supabase/client";
 const ROLES: Role[] = ["WK", "BAT", "AR", "BOWL"];
 
 export interface SeasonStatus {
-  next: { id: string; label: string; start: string; codes: [string, string]; stageLabel: string } | null;
+  next: { id: string; label: string; start: string; codes: [string, string]; stageLabel: string;
+    lineup: { xi: string[]; subs: string[] } | null } | null;    // set once the toss has happened
   seasonOver: boolean;
   phase: "pre" | "league" | "playoff";
   baseline: string[] | null;
@@ -37,6 +38,10 @@ export default function TeamBuilder(props: Props) {
   const { rules, pool, status } = props;
   const locked = status.seasonOver;
   const nextCodes: string[] = status.next?.codes ?? [];
+  const lineup = status.next?.lineup ?? null;
+  // After the toss: is this player in the next match's Playing XI, an impact sub, or left out?
+  const lineupState = (p: PoolPlayer): "xi" | "sub" | "out" | null =>
+    !lineup || !nextCodes.includes(p.franchiseCode) ? null : lineup.xi.includes(p.id) ? "xi" : lineup.subs.includes(p.id) ? "sub" : "out";
   const router = useRouter();
   const byId = useMemo(() => new Map(pool.map((p) => [p.id, p])), [pool]);
   const [picked, setPicked] = useState<string[]>(props.saved?.playerIds ?? []);
@@ -51,7 +56,7 @@ export default function TeamBuilder(props: Props) {
   const [origin, setOrigin] = useState<"ALL" | "IND" | "OS">("ALL");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"points" | "credits_hi" | "credits_lo" | "value" | "name">("points");
-  const [only, setOnly] = useState<"ALL" | "NEXT" | "PICKED" | "SCORED">("ALL");
+  const [only, setOnly] = useState<"ALL" | "NEXT" | "PICKED" | "SCORED" | "LINEUP">("ALL");
   const [statsFor, setStatsFor] = useState<PoolPlayer | null>(null);
   const [preview, setPreview] = useState(false);
   const pts = (id: string) => props.totals[id]?.points ?? 0;
@@ -83,7 +88,8 @@ export default function TeamBuilder(props: Props) {
     (team === "ALL" || p.franchiseCode === team) &&
     (origin === "ALL" || (origin === "OS" ? p.isOverseas : !p.isOverseas)) &&
     (!query || p.name.toLowerCase().includes(query.toLowerCase())) &&
-    (only === "ALL" || (only === "NEXT" ? nextCodes.includes(p.franchiseCode) : only === "PICKED" ? picked.includes(p.id) : pts(p.id) !== 0)))
+    (only === "ALL" || (only === "NEXT" ? nextCodes.includes(p.franchiseCode) : only === "PICKED" ? picked.includes(p.id)
+      : only === "LINEUP" ? ["xi", "sub"].includes(lineupState(p) ?? "") : pts(p.id) !== 0)))
     .sort((a, b) =>
       sort === "points" ? pts(b.id) - pts(a.id) || b.credits - a.credits :
       sort === "credits_hi" ? b.credits - a.credits :
@@ -150,6 +156,17 @@ export default function TeamBuilder(props: Props) {
                 ? `Next deadline: ${status.next.label} · ${status.next.start}${status.next.stageLabel ? ` · ${status.next.stageLabel}` : ""}`
                 : "Fixtures aren't out yet. Build your team now; changes are free until Match 1."}
             </p>
+            {lineup && (() => {
+              const mine = selected.filter((p) => nextCodes.includes(p.franchiseCode));
+              const out = mine.filter((p) => lineupState(p) === "out");
+              return (
+                <p className={`mt-1 text-xs font-semibold ${out.length ? "text-loss" : "text-win"}`}>
+                  Toss done · lineups announced. {out.length
+                    ? `${out.length} of your players ${out.length === 1 ? "isn't" : "aren't"} playing: ${out.map((p) => p.name).join(", ")}.`
+                    : `All ${mine.length} of your players from this match are playing.`}
+                </p>
+              );
+            })()}
           </div>
           <span className={`chip ${subsLeft !== null && subsLeft < 0 ? "!border-loss/50 !text-loss" : "!border-cyan/40 !text-cyan"}`}>
             {freeChanges && status.baseline
@@ -217,7 +234,7 @@ export default function TeamBuilder(props: Props) {
                   <option value="name">Name: A to Z</option>
                 </select>
               </label>
-              {([["ALL", "All players"], ["NEXT", "Plays next match"], ["SCORED", "Has scored points"], ["PICKED", "My selection"]] as const).map(([k, l]) => (
+              {([["ALL", "All players"], ...(lineup ? [["LINEUP", "▶ Announced lineup"]] as const : []), ["NEXT", "Plays next match"], ["SCORED", "Has scored points"], ["PICKED", "My selection"]] as const).map(([k, l]) => (
                 <button key={k} className="chip shrink-0" data-on={only === k} onClick={() => setOnly(k)}>{l}</button>
               ))}
             </div>
@@ -235,11 +252,16 @@ export default function TeamBuilder(props: Props) {
                       on ? "!border-gold shadow-[0_0_0_1px_var(--color-gold),0_0_24px_-6px_var(--color-gold)]" : why ? "opacity-55" : "hover:!border-cyan/50"}`}>
                     <PlayerAvatar name={p.name} color={p.franchiseColor} photo={p.photo} size={44} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{p.name}</p>
+                      <p className="flex items-center gap-1.5 truncate font-semibold">
+                        <span className="truncate">{p.name}</span>
+                        {lineupState(p) === "xi" && <span className="shrink-0 rounded-full bg-win/20 px-1.5 py-0.5 text-[10px] font-bold text-win">▶ PLAYING</span>}
+                        {lineupState(p) === "sub" && <span className="shrink-0 rounded-full bg-cyan/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan">IMPACT SUB</span>}
+                        {lineupState(p) === "out" && <span className="shrink-0 rounded-full bg-loss/15 px-1.5 py-0.5 text-[10px] font-bold text-loss">NOT PLAYING</span>}
+                      </p>
                       <p className="truncate text-xs text-ink-2">
                         {p.franchiseCode} · {ROLE_LABEL[p.role]}{!p.roleVerified && " (unverified)"}
                         {p.isOverseas ? <span className="text-cyan"> · ✈ Overseas</span> : " · Indian"}
-                        {nextCodes.includes(p.franchiseCode) && <span className="text-win"> · plays next</span>}
+                        {nextCodes.includes(p.franchiseCode) && !lineup && <span className="text-win"> · plays next</span>}
                         {on && status.baseline && !status.baseline.includes(p.id) && <span className="text-gold"> · sub</span>}
                       </p>
                       {why && <p className="truncate text-[11px] text-muted">{why}</p>}

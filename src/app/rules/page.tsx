@@ -60,7 +60,8 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
     key: "twelfth_man",
     how: ["Pick one extra player from either team in the next match who isn't in your XI. He costs no credits and scores 2x.",
       "Completely secret: nobody else (not even admins) can see who you picked, or that you used it, until the match is completed. Then everyone in your leagues sees it.",
-      "During the match only you see his points. Your team total and league rank count your 11 players live; his points are added to your total when the match ends."],
+      "During the match only you see his points. Your team total and league rank count your 11 players live; his points are added to your total when the match ends.",
+      "He's for that one match only: afterwards you carry on with your usual 11 players."],
     sample: [{ name: "??? Mystery player", tag: "12TH 2X", boosted: true }, { name: "Revealed after the match", tag: "", boosted: false }],
   },
 ];
@@ -264,4 +265,6 @@ export default function Rules() {
       </p>
     </div>
   );
-}
+}  <li><b className="text-ink">After the toss</b>, the Playing XIs and impact subs are marked everywhere: players show ▶ PLAYING, IMPACT SUB or NOT PLAYING, and My Team warns you if any of your players are left out.</li>
+          <li>Your <b className="text-ink">display name</b> can be changed once per season. Your email comes from Google and can&apos;t be changed.</li>
+        
