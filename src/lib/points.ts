@@ -35,7 +35,7 @@ export const POINTS: Record<Format, PointsTable> = {
       run: 1, four: 4, six: 6,
       milestones: [{ at: 25, pts: 4 }, { at: 50, pts: 15 }, { at: 75, pts: 20 }, { at: 100, pts: 30 }],
       duck: -20, duckForBowlers: true,
-      srMinBalls: 0, srForBowlers: true,
+      srMinBalls: 6, srForBowlers: true,
       strikeRate: [
         { label: "Above 170", min: 170.01, pts: 16 },
         { label: "150.01 – 170", min: 150.01, max: 170, pts: 14 },
@@ -49,7 +49,7 @@ export const POINTS: Record<Format, PointsTable> = {
       dotBallsPerPoint: 1, wicket: 30, lbwBowled: 8,
       hauls: [{ at: 3, pts: 10 }, { at: 4, pts: 15 }, { at: 5, pts: 25 }],
       maiden: 25, hatTrick: 50,
-      ecoMinOvers: 0,
+      ecoMinOvers: 2,
       economy: [
         { label: "Below 5", max: 4.99, pts: 16 },
         { label: "5 – 5.99", min: 5, max: 5.99, pts: 14 },

@@ -132,7 +132,7 @@ function Matchday({ r, byId, isMe }: { r: LogRow; byId: Map<string, PoolPlayer>;
       ) : (
         <ul className="divide-y divide-white/[.06] px-4 py-2">
           {playing.map((p) => <PlayerLine key={p.id} p={p} r={r} b={pts(p.id)} />)}
-          {twelfth && <PlayerLine p={twelfth} r={r} b={pts(twelfth.id)} tag="12TH MAN" note={isMe && r.status !== "completed" ? "hidden from others until the match ends" : undefined} />}
+          {twelfth && <PlayerLine p={twelfth} r={r} b={pts(twelfth.id)} tag="12TH MAN" note={isMe && r.status !== "completed" ? "only you can see him · his points join your total when the match ends" : undefined} />}
           {benched.length > 0 && (
             <li className="py-2 text-xs text-muted">Not in this match: {benched.map((p) => p.name).join(", ")}</li>
           )}

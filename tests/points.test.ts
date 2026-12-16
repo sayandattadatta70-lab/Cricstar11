@@ -19,22 +19,26 @@ describe("fantasy points · T20 (owner's numbers)", () => {
   it("bowlers are scored on strike rate in T20", () => {
     expect(basePoints({ role: "BOWL", runs: 12, balls: 6 }, "T20")).toBe(12 + 16);  // SR 200
     expect(basePoints({ role: "BOWL", runs: 2, balls: 6 }, "T20")).toBe(2 - 16);    // SR 33
+    expect(basePoints({ role: "BOWL", runs: 2, balls: 5 }, "T20")).toBe(2);         // under 6 balls
   });
   it("not out on 0 is not a duck, so strike rate applies", () => {
-    expect(basePoints({ role: "BAT", runs: 0, balls: 2, out: false }, "T20")).toBe(-16);
+    expect(basePoints({ role: "BAT", runs: 0, balls: 6, out: false }, "T20")).toBe(-16);
   });
-  it("strike rate counts from the first ball", () => {
-    expect(basePoints({ role: "BAT", runs: 2, balls: 1 }, "T20")).toBe(2 + 16);   // SR 200
-    expect(basePoints({ role: "BAT", runs: 0, balls: 0 }, "T20")).toBe(0);         // didn't face: nothing
+  it("strike rate needs at least 6 balls", () => {
+    expect(basePoints({ role: "BAT", runs: 10, balls: 5 }, "T20")).toBe(10);       // 5 balls: no SR points
+    expect(basePoints({ role: "BAT", runs: 12, balls: 6 }, "T20")).toBe(12 + 16);  // SR 200
+    expect(basePoints({ role: "BAT", runs: 0, balls: 0 }, "T20")).toBe(0);
   });
   it("bowling: hauls 10/15/25, maiden 25, economy bands ±10 more", () => {
     // 4 overs, 20 runs (eco 5.0 → +14), 12 dots, 4 wkts (2 lbw/bowled), 1 maiden, XI
     const p = basePoints({ role: "BOWL", inPlayingXI: true, ballsBowled: 24, runsConceded: 20, dots: 12, wickets: 4, lbwBowledWickets: 2, maidens: 1 }, "T20");
     expect(p).toBe(4 + 12 + 120 + 16 + 15 + 25 + 14);
   });
-  it("economy counts from the first over", () => {
-    expect(basePoints({ role: "BOWL", ballsBowled: 6, runsConceded: 20 }, "T20")).toBe(-16);
-    expect(basePoints({ role: "BOWL", ballsBowled: 6, runsConceded: 2, dots: 4 }, "T20")).toBe(4 + 16);
+  it("economy needs at least 2 overs", () => {
+    expect(basePoints({ role: "BOWL", ballsBowled: 6, runsConceded: 20 }, "T20")).toBe(0);              // 1 over: none
+    expect(basePoints({ role: "BOWL", ballsBowled: 11, runsConceded: 30 }, "T20")).toBe(0);             // 1.5 overs: none
+    expect(basePoints({ role: "BOWL", ballsBowled: 12, runsConceded: 30 }, "T20")).toBe(-16);           // 15 rpo
+    expect(basePoints({ role: "BOWL", ballsBowled: 12, runsConceded: 6, dots: 8 }, "T20")).toBe(8 + 16);
   });
   it("5-wicket haul with a hat-trick", () => {
     expect(basePoints({ role: "BOWL", wickets: 5, hatTricks: 1 }, "T20")).toBe(150 + 25 + 50);

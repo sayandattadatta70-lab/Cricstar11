@@ -103,6 +103,14 @@ describe("points and user totals", () => {
     expect(u.breakdown.NA).toMatchObject({ mult: 2, total: 4 * 2 + 4 });         // overseas 2X
     expect(u.total).toBe(rg * 2 + 4 + jb * 1.5 + 12);
   });
+  it("keeps the 12TH MAN out of the team total until the match ends", () => {
+    const team = { user_id: "u", player_ids: ["JB"], captain_id: "JB", vice_captain_id: "x", booster: "twelfth_man" as const, twelfth_man_id: "RG" };
+    const live = userMatchPoints(team, by, P, M, false);
+    const done = userMatchPoints(team, by, P, M, true);
+    expect(live.total).toBe(live.withoutTwelfth);
+    expect(live.breakdown.RG.total).toBeGreaterThan(0);                 // owner still sees his points
+    expect(done.total).toBe(Math.round((live.withoutTwelfth + live.twelfth) * 10) / 10);
+  });
   it("counts the 12TH MAN at 2x only with that booster", () => {
     const team = { user_id: "u", player_ids: ["JB"], captain_id: "JB", vice_captain_id: "x", booster: "twelfth_man" as const, twelfth_man_id: "RG" };
     const u = userMatchPoints(team, by, P, M);

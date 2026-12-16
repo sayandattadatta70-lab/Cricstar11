@@ -152,10 +152,14 @@ export function playerResults(opts: {
 export interface EngineTeam { user_id: string; player_ids: string[]; captain_id: string; vice_captain_id: string; booster: Power | null; twelfth_man_id: string | null }
 export interface UserBreakdown { base: number; mult: number; bonus: number; total: number }
 
-/** One user's match total: each player's points × captain/VC/booster, plus the never-multiplied win bonus. */
-export function userMatchPoints(team: EngineTeam, results: Map<string, PlayerResult>, players: Map<string, OurPlayer>, m: Multipliers) {
+/**
+ * One user's match total: each player's points × captain/VC/booster, plus the never-multiplied win bonus.
+ * The 12TH MAN's points are always in the breakdown (which only the owner can see until the match ends),
+ * but count towards the team total only once the match has ended (includeTwelfth).
+ */
+export function userMatchPoints(team: EngineTeam, results: Map<string, PlayerResult>, players: Map<string, OurPlayer>, m: Multipliers, includeTwelfth = true) {
   const breakdown: Record<string, UserBreakdown> = {};
-  let total = 0;
+  let total = 0, twelfthPts = 0;
   const slots = [...team.player_ids.map((id) => ({ id, twelfth: false })),
     ...(team.booster === "twelfth_man" && team.twelfth_man_id ? [{ id: team.twelfth_man_id, twelfth: true }] : [])];
   for (const { id, twelfth } of slots) {
@@ -166,9 +170,10 @@ export function userMatchPoints(team: EngineTeam, results: Map<string, PlayerRes
       team.booster, m);
     const round = (v: number) => Math.round(v * 10) / 10;
     breakdown[id] = { base: r.points, mult: t.multiplier, bonus: t.bonus, total: round(t.total) };
-    total += t.total;
+    if (twelfth) twelfthPts += t.total; else total += t.total;
   }
-  return { total: Math.round(total * 10) / 10, breakdown };
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  return { total: r1(includeTwelfth ? total + twelfthPts : total), withoutTwelfth: r1(total), twelfth: r1(twelfthPts), breakdown };
 }
 
 /** Live score summary for the match page. */

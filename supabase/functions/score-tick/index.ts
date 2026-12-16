@@ -120,7 +120,8 @@ async function score(matchId: string) {
   }
   const final = abandoned || (!!m.ended_at && m.settled && !!m.potm_player_id);
   const ups = ((teams ?? []) as EngineTeam[]).map((team) => {
-    const u = abandoned ? { total: 0, breakdown: {} } : userMatchPoints({ ...team, booster: team.booster as Power | null }, byId, ours, mult);
+    // 12TH MAN points join the team total only once the match has ended (owner sees them live in the breakdown).
+    const u = abandoned ? { total: 0, breakdown: {} } : userMatchPoints({ ...team, booster: team.booster as Power | null }, byId, ours, mult, !!m.ended_at);
     return { user_id: team.user_id, match_id: m.id, points: u.total, breakdown: u.breakdown, is_final: final, updated_at: now };
   });
   if (ups.length) await sb.from("match_points").upsert(ups, { onConflict: "user_id,match_id" });

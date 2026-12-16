@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import PlayerStatsSheet from "@/components/PlayerStatsSheet";
+import XIPreview from "./XIPreview";
 import type { PoolPlayer } from "@/lib/data";
 import { eligibleFor, POWER_BLURB, POWER_LABEL, POWER_SHORT, POWERS, type Power } from "@/lib/powers";
 import { blockReason, ROLE_LABEL, summarise, validateSquad, type Role, type SquadRules } from "@/lib/rules";
@@ -52,6 +53,7 @@ export default function TeamBuilder(props: Props) {
   const [sort, setSort] = useState<"points" | "credits_hi" | "credits_lo" | "value" | "name">("points");
   const [only, setOnly] = useState<"ALL" | "NEXT" | "PICKED" | "SCORED">("ALL");
   const [statsFor, setStatsFor] = useState<PoolPlayer | null>(null);
+  const [preview, setPreview] = useState(false);
   const pts = (id: string) => props.totals[id]?.points ?? 0;
   const [flash, setFlash] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -178,8 +180,6 @@ export default function TeamBuilder(props: Props) {
             </span>
           ))}
         </div>
-        {flash && <p role="alert" className="mt-3 rounded-lg bg-loss/10 px-3 py-2 text-sm text-loss">{flash}</p>}
-        {savedMsg && <p className="mt-3 rounded-lg bg-win/10 px-3 py-2 text-sm text-win">{savedMsg}</p>}
       </div>
 
       {step === "pick" ? (
@@ -268,11 +268,16 @@ export default function TeamBuilder(props: Props) {
           </ul>
 
           {!locked && (
-            <div className="sticky bottom-[4.5rem] z-20 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-xl md:border">
-              <button className="btn btn-gold w-full shadow-lg" disabled={!full || squadErrors.length > 0}
-                onClick={() => { setStep("captain"); setFlash(null); }}>
-                {full ? (squadErrors.length ? squadErrors[0] : "Next: captain, vice-captain & booster") : `Select ${rules.squadSize - s.count} more player${rules.squadSize - s.count === 1 ? "" : "s"}`}
+            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-xl md:border">
+              {flash && <p role="alert" className="mb-2 rounded-lg bg-loss/15 px-3 py-2 text-sm text-loss">{flash}</p>}
+              {savedMsg && <p role="status" className="mb-2 rounded-lg bg-win/15 px-3 py-2 text-sm font-semibold text-win">✓ {savedMsg}</p>}
+              <div className="flex gap-2">
+              <button className="btn btn-ghost shrink-0 px-4" disabled={picked.length === 0} onClick={() => setPreview(true)}>Preview XI</button>
+              <button className="btn btn-gold min-w-0 flex-1 shadow-lg" disabled={!full || squadErrors.length > 0}
+                onClick={() => { setStep("captain"); setFlash(null); setSavedMsg(null); }}>
+                <span className="truncate">{full ? (squadErrors.length ? squadErrors[0] : "Next: C, VC & booster") : `Select ${rules.squadSize - s.count} more player${rules.squadSize - s.count === 1 ? "" : "s"}`}</span>
               </button>
+              </div>
             </div>
           )}
         </>
@@ -376,15 +381,24 @@ export default function TeamBuilder(props: Props) {
             )}
           </section>
           {!locked && (
-            <div className="sticky bottom-[4.5rem] z-20 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-xl md:border">
-              <button className="btn btn-gold w-full shadow-lg" disabled={saving || finalErrors.length > 0} onClick={save}>
-                {saving ? "Saving…" : finalErrors.length ? finalErrors[0] : props.saved ? (subsThis ? `Save · uses ${subsThis} sub${subsThis === 1 ? "" : "s"}` : "Save changes") : "Save team"}
+            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-xl md:border">
+              {flash && <p role="alert" className="mb-2 rounded-lg bg-loss/15 px-3 py-2 text-sm text-loss">{flash}</p>}
+              {savedMsg && <p role="status" className="mb-2 rounded-lg bg-win/15 px-3 py-2 text-sm font-semibold text-win">✓ {savedMsg}</p>}
+              <div className="flex gap-2">
+              <button className="btn btn-ghost shrink-0 px-4" disabled={picked.length === 0} onClick={() => setPreview(true)}>Preview XI</button>
+              <button className="btn btn-gold min-w-0 flex-1 shadow-lg" disabled={saving || finalErrors.length > 0} onClick={save}>
+                <span className="truncate">{saving ? "Saving…" : finalErrors.length ? finalErrors[0] : props.saved ? (subsThis ? `Save · uses ${subsThis} sub${subsThis === 1 ? "" : "s"}` : "Save changes") : "Save team"}</span>
               </button>
+              </div>
             </div>
           )}
         </>
       )}
       {statsFor && <PlayerStatsSheet p={statsFor} onClose={() => setStatsFor(null)} />}
+      {preview && (
+        <XIPreview players={selected} captain={captain} vice={vice}
+          power={power} twelfth={twelfthPlayer} onClose={() => setPreview(false)} />
+      )}
     </div>
   );
 }

@@ -59,7 +59,8 @@ const BOOSTERS: { key: Power; how: string[]; sample: { name: string; tag: string
   {
     key: "twelfth_man",
     how: ["Pick one extra player from either team in the next match who isn't in your XI. He costs no credits and scores 2x.",
-      "Completely secret: nobody else (not even admins) can see who you picked, or that you used it, until the match is completed. Then everyone in your leagues sees it."],
+      "Completely secret: nobody else (not even admins) can see who you picked, or that you used it, until the match is completed. Then everyone in your leagues sees it.",
+      "During the match only you see his points. Your team total and league rank count your 11 players live; his points are added to your total when the match ends."],
     sample: [{ name: "??? Mystery player", tag: "12TH 2X", boosted: true }, { name: "Revealed after the match", tag: "", boosted: false }],
   },
 ];
