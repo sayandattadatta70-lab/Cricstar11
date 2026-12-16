@@ -135,7 +135,7 @@ export default async function Admin() {
       <section className="card mt-6 p-5">
         <h2 className="font-display text-lg font-extrabold">Scoring engine</h2>
         <p className="mt-1 text-sm text-ink-2">
-          Runs every minute; calls CricketData every 3 minutes on single-match days and every 5 on double-header days.
+          Runs every minute. Free plan: player scorecard every 5 overs on single-match days, every 10 on double-headers, plus the final one.
           Points and ranks update on every call. Points become final when the match has ended, the final scorecard has been re-checked, and the Player of the Match is set.
         </p>
         <p className="mt-2 text-sm">CricketData requests today: <b>{lastHits ? `${lastHits.hits_today} / ${lastHits.hits_limit}` : "none yet"}</b></p>

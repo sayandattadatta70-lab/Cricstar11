@@ -18,7 +18,7 @@ export interface PointsTable {
     srForBowlers: boolean;                            // whether bowlers are scored on strike rate too
   };
   bowling: {
-    dotBallsPerPoint: number; wicket: number; lbwBowled: number;
+    dotBallsPerPoint: number; wicket: number; lbwBowled: number;   // dotBallsPerPoint 0 = dot balls not scored
     hauls: { at: number; pts: number }[];             // only the highest haul counts
     maiden: number; hatTrick: number;
     ecoMinOvers: number; economy: Band[];             // 0 = no minimum overs
@@ -46,7 +46,7 @@ export const POINTS: Record<Format, PointsTable> = {
       ],
     },
     bowling: {
-      dotBallsPerPoint: 1, wicket: 30, lbwBowled: 8,
+      dotBallsPerPoint: 0, wicket: 30, lbwBowled: 8,   // dot balls: not scored (not in the free data)
       hauls: [{ at: 3, pts: 10 }, { at: 4, pts: 15 }, { at: 5, pts: 25 }],
       maiden: 25, hatTrick: 50,
       ecoMinOvers: 1,
@@ -79,7 +79,7 @@ export const POINTS: Record<Format, PointsTable> = {
       ],
     },
     bowling: {
-      dotBallsPerPoint: 3, wicket: 30, lbwBowled: 8,
+      dotBallsPerPoint: 0, wicket: 30, lbwBowled: 8,   // dot balls: not scored (not in the free data)
       hauls: [{ at: 4, pts: 4 }, { at: 5, pts: 8 }, { at: 6, pts: 12 }],
       maiden: 4, hatTrick: 20,
       ecoMinOvers: 5,
@@ -138,7 +138,7 @@ export function basePoints(s: MatchStats, format: Format): number {
 
   // Bowling
   const wk = s.wickets ?? 0;
-  p += Math.floor((s.dots ?? 0) / t.bowling.dotBallsPerPoint);
+  if (t.bowling.dotBallsPerPoint > 0) p += Math.floor((s.dots ?? 0) / t.bowling.dotBallsPerPoint);
   p += wk * t.bowling.wicket + (s.lbwBowledWickets ?? 0) * t.bowling.lbwBowled;
   p += top(wk, t.bowling.hauls);
   p += (s.maidens ?? 0) * t.bowling.maiden + (s.hatTricks ?? 0) * t.bowling.hatTrick;

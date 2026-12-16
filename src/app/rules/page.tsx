@@ -113,7 +113,7 @@ function PointsTableView({ t, format }: { t: PointsTable; format: string }) {
         <Row k={t.batting.duckForBowlers ? "Duck (any player)" : "Duck (not bowlers)"} v={t.batting.duck} />
       </PointsBlock>
       <PointsBlock title="Bowling">
-        <Row k={t.bowling.dotBallsPerPoint === 1 ? "Every dot ball" : `Every ${t.bowling.dotBallsPerPoint} dot balls`} v={1} />
+        {t.bowling.dotBallsPerPoint > 0 && <Row k={t.bowling.dotBallsPerPoint === 1 ? "Every dot ball" : `Every ${t.bowling.dotBallsPerPoint} dot balls`} v={1} />}
         <Row k="Wicket (not run outs)" v={t.bowling.wicket} />
         <Row k="Bonus if LBW or bowled" v={t.bowling.lbwBowled} />
         {t.bowling.hauls.map((h) => <Row key={h.at} k={`${h.at}-wicket haul`} v={h.pts} />)}
@@ -255,7 +255,7 @@ export default function Rules() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Start a private league and share its 6-letter code or invite link, or join a friend&apos;s.</li>
           <li>Leagues rank everyone by total season points.</li>
-          <li><b className="text-ink">Live:</b> points and ranks update about every 3 minutes during a match (every 5 minutes on double-header days), roughly every over.</li>
+          <li><b className="text-ink">Live:</b> points and ranks update every 5 overs during a match (every 10 overs on double-header days), and the score itself updates more often.</li>
           <li>▲ and ▼ show how many places you moved since the last checkpoint: after the 1st innings and when the match&apos;s points are final.</li>
           <li>Points become <b className="text-ink">final</b> once the match is over and the Player of the Match has been announced.</li>
           <li>Free to play. No entry fees, no cash prizes.</li>

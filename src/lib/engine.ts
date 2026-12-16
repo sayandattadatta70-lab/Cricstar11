@@ -4,28 +4,54 @@ import { basePoints, type Format, type MatchStats } from "./points";
 import { playerTotal, type Multipliers, type Power } from "./powers";
 import type { Role } from "./rules";
 
-// ------------------------------------------------------------------ when to poll
+// ------------------------------------------------------------------ when to poll (free plan budget)
+// CricketData free plan: 100 requests/day. match_info (score only) costs 1, match_scorecard costs 10.
+// Owner's choice (16 Dec 2026): player points + ranks every 5 overs on single-match days (8 per T20),
+// every 10 overs on double-header days (4 per T20). Cheap match_info checks track the overs in between.
 export interface MatchClock {
   id: string; scheduled_start: string; ended_at: string | null; settled: boolean; last_polled_at: string | null; linked: boolean;
+  progress?: number | null;          // overs bowled so far across innings (2nd innings of a T20 starts at 20)
+  carded_progress?: number | null;   // progress at the last full scorecard
+  next_check_at?: string | null;
 }
 const IST_OFFSET_MS = 330 * 60 * 1000;
 export const istDay = (iso: string | Date) => new Date(new Date(iso).getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 
-/** Owner's rule: every 3 minutes on a single-match day, every 5 minutes on a double-header day (IST). */
-export function pollIntervalMinutes(allMatchStartsToday: string[]): number {
-  return allMatchStartsToday.length >= 2 ? 5 : 3;
+export const SCORECARD_COST = 10, INFO_COST = 1;
+export function checkpointStep(allMatchStartsToday: string[]): number { return allMatchStartsToday.length >= 2 ? 10 : 5; }
+/** Kept for the rules text: minutes between cheap score checks when an over checkpoint is close. */
+export function pollIntervalMinutes(allMatchStartsToday: string[]): number { return allMatchStartsToday.length >= 2 ? 5 : 3; }
+
+/** Overs bowled so far across both innings, from CricketData's score array (Super Overs ignored). */
+export function progressFromScore(score: { o: number | string; inning: string }[] | undefined, oversPerInnings = 20): number {
+  const normal = (score ?? []).filter((x) => !/super\s*over/i.test(x.inning));
+  if (!normal.length) return 0;
+  const balls = (o: number | string) => { const [w, b] = String(o).split("."); return Number(w) + Number(b ?? 0) / 6; };
+  return (normal.length - 1) * oversPerInnings + Math.min(oversPerInnings, balls(normal[normal.length - 1].o));
 }
 
-/** Which linked matches need a scorecard call right now. One extra "settle" call 10 minutes after the match ends. */
-export function matchesToPoll(matches: MatchClock[], todaysStarts: string[], now = new Date()): string[] {
-  const every = pollIntervalMinutes(todaysStarts) * 60_000 - 20_000;      // 20 s slack for the cron jitter
+/** The next over checkpoint after the last full scorecard. */
+export function nextCheckpoint(carded: number, step: number): number { return (Math.floor(carded / step) + 1) * step; }
+
+/** Matches whose cheap score check is due now (started, linked, not finished with). */
+export function matchesToPoll(matches: MatchClock[], _todaysStarts: string[], now = new Date()): string[] {
   return matches.filter((m) => {
     if (!m.linked || new Date(m.scheduled_start) > now) return false;
-    const since = m.last_polled_at ? now.getTime() - new Date(m.last_polled_at).getTime() : Infinity;
-    if (!m.ended_at) return since >= every;
-    if (m.settled) return false;
-    return now.getTime() - new Date(m.ended_at).getTime() >= 10 * 60_000;  // final settle call
+    if (m.ended_at) return !m.settled;                                  // one final scorecard after the end
+    return !m.next_check_at || new Date(m.next_check_at) <= now;
   }).map((m) => m.id);
+}
+
+/** After a score check: fetch the full scorecard now? And when to check the score next. */
+export function planAfterCheck(opts: { progress: number; carded: number; step: number; ended: boolean; now?: Date; minutesPerOver?: number; minGapMinutes?: number }) {
+  const now = opts.now ?? new Date();
+  const target = nextCheckpoint(opts.carded, opts.step);
+  const card = opts.ended || opts.progress >= target;
+  const nextTarget = card ? nextCheckpoint(opts.progress, opts.step) : target;
+  const oversAway = Math.max(0, nextTarget - opts.progress);
+  // Aim to check just as the next checkpoint arrives (~4 min per over), never sooner than the minimum gap.
+  const minutes = Math.max(opts.minGapMinutes ?? 3, oversAway * (opts.minutesPerOver ?? 4) - 2);
+  return { card, nextCheckAt: new Date(now.getTime() + minutes * 60_000).toISOString(), target };
 }
 
 // ------------------------------------------------------------------ scorecard → player stats
@@ -39,7 +65,7 @@ export interface ApiScorecard {
     inning?: string;
     batting?: { batsman?: Ref; r?: number; b?: number; "4s"?: number; "6s"?: number; dismissal?: string; "dismissal-text"?: string; bowler?: Ref; catcher?: Ref }[];
     bowling?: { bowler?: Ref; o?: number | string; m?: number; r?: number; w?: number; "0s"?: number }[];
-    catching?: { catcher?: Ref; catch?: number; stumped?: number; runout?: number }[];
+    catching?: { catcher?: Ref; catch?: number; cb?: number; stumped?: number; runout?: number; lbw?: number; bowled?: number }[];
   }[];
   playerOfTheMatch?: Ref | Ref[]; player_of_match?: Ref | Ref[];
 }
@@ -82,10 +108,7 @@ export function parseScorecard(sc: ApiScorecard): { players: Map<string, { name:
       const how = `${b.dismissal ?? ""} ${b["dismissal-text"] ?? ""}`.toLowerCase();
       const out = !!how.trim() && !/not out|retired hurt|did not bat/.test(how);
       if (out) s.out = true;
-      // LBW / bowled bonus goes to the bowler.
-      if (/\blbw\b|^\s*b\s|\bbowled\b/.test(how) && !/\bc\b|caught|st\b|stumped|run ?out/.test(how)) {
-        const bw = get(b.bowler); if (bw) add(bw, "lbwBowledWickets", 1);
-      }
+      // LBW / bowled bonus: counted from the "catching" list below (CricketData credits it to the bowler).
       // Run outs: one fielder named = direct hit, two = shared.
       const ro = (b["dismissal-text"] ?? "").match(/run ?out\s*\(([^)]+)\)/i);
       if (ro) {
@@ -100,7 +123,9 @@ export function parseScorecard(sc: ApiScorecard): { players: Map<string, { name:
     }
     for (const c of inn.catching ?? []) {
       const s = get(c.catcher); if (!s) continue;
-      add(s, "catches", c.catch ?? 0); add(s, "stumpings", c.stumped ?? 0);
+      // "cb" = caught and bowled (the bowler took the catch); lbw/bowled are the bowler's LBW and bowled wickets.
+      add(s, "catches", (c.catch ?? 0) + (c.cb ?? 0)); add(s, "stumpings", c.stumped ?? 0);
+      add(s, "lbwBowledWickets", (c.lbw ?? 0) + (c.bowled ?? 0));
     }
   }
   return { players: out, superOverDropped: innings.length - normal.length };

@@ -30,14 +30,14 @@ describe("fantasy points · T20 (owner's numbers)", () => {
     expect(basePoints({ role: "BAT", runs: 0, balls: 0 }, "T20")).toBe(0);
   });
   it("bowling: hauls 10/15/25, maiden 25, economy bands ±10 more", () => {
-    // 4 overs, 20 runs (eco 5.0 → +14), 12 dots, 4 wkts (2 lbw/bowled), 1 maiden, XI
+    // 4 overs, 20 runs (eco 5.0 → +14), 4 wkts (2 lbw/bowled), 1 maiden, XI. Dot balls aren't scored.
     const p = basePoints({ role: "BOWL", inPlayingXI: true, ballsBowled: 24, runsConceded: 20, dots: 12, wickets: 4, lbwBowledWickets: 2, maidens: 1 }, "T20");
-    expect(p).toBe(4 + 12 + 120 + 16 + 15 + 25 + 14);
+    expect(p).toBe(4 + 120 + 16 + 15 + 25 + 14);
   });
   it("economy needs at least 1 over", () => {
     expect(basePoints({ role: "BOWL", ballsBowled: 5, runsConceded: 20 }, "T20")).toBe(0);              // 0.5 overs: none
     expect(basePoints({ role: "BOWL", ballsBowled: 6, runsConceded: 20 }, "T20")).toBe(-16);            // 20 rpo
-    expect(basePoints({ role: "BOWL", ballsBowled: 6, runsConceded: 2, dots: 4 }, "T20")).toBe(4 + 16);
+    expect(basePoints({ role: "BOWL", ballsBowled: 6, runsConceded: 2, dots: 4 }, "T20")).toBe(16);   // dots not scored
   });
   it("5-wicket haul with a hat-trick", () => {
     expect(basePoints({ role: "BOWL", wickets: 5, hatTricks: 1 }, "T20")).toBe(150 + 25 + 50);
@@ -50,7 +50,7 @@ describe("fantasy points · T20 (owner's numbers)", () => {
 describe("fantasy points · ODI (unchanged)", () => {
   it("uses its own milestones, dot rate and economy bands", () => {
     expect(basePoints({ role: "BAT", runs: 150, balls: 120 }, "ODI")).toBe(178);
-    expect(basePoints({ role: "BOWL", ballsBowled: 60, runsConceded: 30, dots: 30, wickets: 5 }, "ODI")).toBe(4 + 10 + 150 + 8);
+    expect(basePoints({ role: "BOWL", ballsBowled: 60, runsConceded: 30, dots: 30, wickets: 5 }, "ODI")).toBe(4 + 150 + 8);   // dots not scored
     expect(basePoints({ role: "BOWL", runs: 0, balls: 2, out: true }, "ODI")).toBe(0);
   });
 });

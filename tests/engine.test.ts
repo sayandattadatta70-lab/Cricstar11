@@ -1,30 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { matchesToPoll, matchPlayer, parseScorecard, playerResults, pollIntervalMinutes, userMatchPoints, liveSummary, type ApiScorecard, type OurPlayer } from "../src/lib/engine";
+import { checkpointStep, INFO_COST, matchesToPoll, matchPlayer, nextCheckpoint, parseScorecard, planAfterCheck, playerResults, progressFromScore, SCORECARD_COST, userMatchPoints, liveSummary, type ApiScorecard, type OurPlayer } from "../src/lib/engine";
 import type { Multipliers } from "../src/lib/powers";
 
 const M: Multipliers = { captain: 2, viceCaptain: 1.5, double_power: 2, triple_captain_captain: 3, wk_2x: 2, batter_2x: 2, ar_2x: 2, bowler_2x: 2, foreign_2x: 2, indian_2x: 2, twelfth_man: 2, stacking: "multiply" };
 
-describe("poll schedule", () => {
+describe("free-plan schedule", () => {
   const now = new Date("2027-04-10T15:00:00Z");
-  const m = (id: string, start: string, extra: Partial<Parameters<typeof matchesToPoll>[0][0]> = {}) =>
-    ({ id, scheduled_start: start, ended_at: null, settled: false, last_polled_at: null, linked: true, ...extra });
-  it("3 minutes on a single-match day, 5 on a double-header", () => {
-    expect(pollIntervalMinutes(["2027-04-10T14:00:00Z"])).toBe(3);
-    expect(pollIntervalMinutes(["2027-04-10T10:00:00Z", "2027-04-10T14:00:00Z"])).toBe(5);
+  const m = (id: string, extra: Partial<Parameters<typeof matchesToPoll>[0][0]> = {}) =>
+    ({ id, scheduled_start: "2027-04-10T14:00:00Z", ended_at: null, settled: false, last_polled_at: null, linked: true, ...extra });
+  it("checkpoints every 5 overs on a single-match day, every 10 on a double-header", () => {
+    expect(checkpointStep(["2027-04-10T14:00:00Z"])).toBe(5);
+    expect(checkpointStep(["2027-04-10T10:00:00Z", "2027-04-10T14:00:00Z"])).toBe(10);
+    expect(nextCheckpoint(0, 5)).toBe(5);
+    expect(nextCheckpoint(10.2, 5)).toBe(15);
   });
-  it("polls a live match when its interval has passed", () => {
-    const one = ["2027-04-10T14:00:00Z"];
-    expect(matchesToPoll([m("a", "2027-04-10T14:00:00Z", { last_polled_at: "2027-04-10T14:57:30Z" })], one, now)).toEqual([]);
-    expect(matchesToPoll([m("a", "2027-04-10T14:00:00Z", { last_polled_at: "2027-04-10T14:56:50Z" })], one, now)).toEqual(["a"]);
-    const two = ["2027-04-10T10:00:00Z", "2027-04-10T14:00:00Z"];
-    expect(matchesToPoll([m("a", "2027-04-10T14:00:00Z", { last_polled_at: "2027-04-10T14:56:50Z" })], two, now)).toEqual([]);
+  it("reads overs across innings from the score array", () => {
+    expect(progressFromScore([{ o: 12.3, inning: "CSK Inning 1" }])).toBeCloseTo(12.5);
+    expect(progressFromScore([{ o: 20, inning: "CSK Inning 1" }, { o: 4, inning: "MI Inning 1" }])).toBe(24);
+    expect(progressFromScore([{ o: 20, inning: "A Inning 1" }, { o: 20, inning: "B Inning 1" }, { o: 1, inning: "B Super Over" }])).toBe(40);
   });
-  it("skips matches not started or not linked, and makes one settle call 10 minutes after the end", () => {
-    const one = ["2027-04-10T14:00:00Z"];
-    expect(matchesToPoll([m("f", "2027-04-10T16:00:00Z"), m("u", "2027-04-10T14:00:00Z", { linked: false })], one, now)).toEqual([]);
-    expect(matchesToPoll([m("e", "2027-04-10T11:00:00Z", { ended_at: "2027-04-10T14:55:00Z" })], one, now)).toEqual([]);
-    expect(matchesToPoll([m("e", "2027-04-10T11:00:00Z", { ended_at: "2027-04-10T14:49:00Z" })], one, now)).toEqual(["e"]);
-    expect(matchesToPoll([m("e", "2027-04-10T11:00:00Z", { ended_at: "2027-04-10T14:49:00Z", settled: true })], one, now)).toEqual([]);
+  it("fetches the full scorecard only at a checkpoint, and plans the next cheap check", () => {
+    const a = planAfterCheck({ progress: 4.5, carded: 0, step: 5, ended: false, now });
+    expect(a.card).toBe(false);
+    expect(new Date(a.nextCheckAt).getTime() - now.getTime()).toBe(3 * 60_000);     // half an over away: minimum gap
+    const far = planAfterCheck({ progress: 1, carded: 0, step: 5, ended: false, now });
+    expect(new Date(far.nextCheckAt).getTime() - now.getTime()).toBe(14 * 60_000);  // 4 overs away: ~4 min/over − 2
+    const b = planAfterCheck({ progress: 5.1, carded: 0, step: 5, ended: false, now });
+    expect(b.card).toBe(true);
+    expect(new Date(b.nextCheckAt).getTime() - now.getTime()).toBeGreaterThan(10 * 60_000);  // next one ~5 overs away
+    expect(planAfterCheck({ progress: 17, carded: 15, step: 5, ended: true, now }).card).toBe(true);
+  });
+  it("only checks due, linked, started matches; one final card after the end", () => {
+    expect(matchesToPoll([m("a", { next_check_at: "2027-04-10T15:02:00Z" })], [], now)).toEqual([]);
+    expect(matchesToPoll([m("a", { next_check_at: "2027-04-10T14:59:00Z" })], [], now)).toEqual(["a"]);
+    expect(matchesToPoll([m("u", { linked: false }), m("f", { scheduled_start: "2027-04-10T16:00:00Z" })], [], now)).toEqual([]);
+    expect(matchesToPoll([m("e", { ended_at: "2027-04-10T14:55:00Z" })], [], now)).toEqual(["e"]);
+    expect(matchesToPoll([m("e", { ended_at: "2027-04-10T14:55:00Z", settled: true })], [], now)).toEqual([]);
+  });
+  it("fits the free 100 requests: 8 scorecards + score checks on a single-match day", () => {
+    expect(8 * SCORECARD_COST + 15 * INFO_COST).toBeLessThan(100);
+    expect(2 * 4 * SCORECARD_COST + 15 * INFO_COST).toBeLessThan(100);
   });
 });
 
@@ -40,7 +55,7 @@ const SC: ApiScorecard = {
         { batsman: { id: "x3", name: "MS Dhoni" }, r: 10, b: 4, "dismissal-text": "not out" },
       ],
       bowling: [{ bowler: { id: "y1", name: "Jasprit Bumrah" }, o: 4, m: 1, r: 20, w: 2, "0s": 12 }],
-      catching: [{ catcher: { id: "y2", name: "Tilak Varma" }, catch: 1 }] },
+      catching: [{ catcher: { id: "y2", name: "Tilak Varma" }, catch: 1, cb: 0, lbw: 0, bowled: 0 }, { catcher: { id: "y1", name: "Jasprit Bumrah" }, catch: 0, cb: 1, lbw: 1, bowled: 0 }] },
     { inning: "Mumbai Indians Inning 1",
       batting: [{ batsman: { id: "y2", name: "Tilak Varma" }, r: 30, b: 20, "4s": 2, "6s": 1, "dismissal-text": "run out (Ravindra Jadeja)" }],
       bowling: [{ bowler: { id: "x4", name: "Ravindra Jadeja" }, o: "3.4", r: 30, w: 1 }] },
@@ -54,11 +69,11 @@ describe("scorecard parsing", () => {
     expect(superOverDropped).toBe(1);
     expect(players.get("y2")!.s.runs).toBe(30);
   });
-  it("reads batting, bowling (with dots), catches, LBW/bowled and run outs", () => {
+  it("reads batting, bowling, catches (incl. caught & bowled), LBW/bowled and run outs", () => {
     expect(players.get("x1")!.s).toMatchObject({ runs: 62, balls: 40, fours: 6, sixes: 2, out: true });
     expect(players.get("x2")!.s).toMatchObject({ runs: 0, balls: 1, out: true });
     expect(players.get("x3")!.s.out).toBeUndefined();
-    expect(players.get("y1")!.s).toMatchObject({ ballsBowled: 24, maidens: 1, runsConceded: 20, wickets: 2, dots: 12, lbwBowledWickets: 1 });
+    expect(players.get("y1")!.s).toMatchObject({ ballsBowled: 24, maidens: 1, runsConceded: 20, wickets: 2, lbwBowledWickets: 1, catches: 1 });   // c&b counts as a catch
     expect(players.get("y2")!.s.catches).toBe(1);
     expect(players.get("x4")!.s).toMatchObject({ ballsBowled: 22, runOutsDirect: 1 });
   });
@@ -84,7 +99,7 @@ describe("points and user totals", () => {
     ["JB", { id: "JB", name: "Jasprit Bumrah", role: "BOWL", isOverseas: false, teamCode: "MI" }],
     ["NA", { id: "NA", name: "Noor Ahmad", role: "BOWL", isOverseas: true, teamCode: "CSK" }],
   ]);
-  const stats = new Map([["RG", { runs: 62, balls: 40, fours: 6, sixes: 2, out: true }], ["JB", { ballsBowled: 24, maidens: 1, runsConceded: 20, wickets: 2, dots: 12, lbwBowledWickets: 1 }]]);
+  const stats = new Map([["RG", { runs: 62, balls: 40, fours: 6, sixes: 2, out: true }], ["JB", { ballsBowled: 24, maidens: 1, runsConceded: 20, wickets: 2, lbwBowledWickets: 1 }]]);
   const res = playerResults({ stats, players: P, xi: new Set(["RG", "JB", "NA"]), potm: "RG", winnerCode: "CSK", format: "T20" });
   const by = new Map(res.map((r) => [r.player_id, r]));
   it("scores each player and gives the winning-team bonus to the winners' XI only", () => {
