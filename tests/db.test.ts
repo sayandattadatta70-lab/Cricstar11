@@ -73,10 +73,21 @@ beforeAll(async () => {
 }, 60000);
 
 describe("seed", () => {
-  it("loads the 184-player baseline", async () => {
+  it("loads the 184 retained players plus the 68 auction buys", async () => {
     const r = await db.query<{ n: number; os: number }>(
       "select count(*)::int n, count(*) filter (where is_overseas)::int os from public.players");
-    expect(r.rows[0]).toEqual({ n: 184, os: 55 });
+    expect(r.rows[0]).toEqual({ n: 252, os: 76 });
+  });
+  it("leaves every franchise with a legal post-auction squad", async () => {
+    const r = await db.query<{ code: string; n: number; os: number }>(
+      `select f.code, count(*)::int n, count(*) filter (where p.is_overseas)::int os
+       from public.tournament_players tp join public.players p on p.id = tp.player_id
+       join public.franchises f on f.id = tp.franchise_id
+       where tp.tournament_id = 'ipl-2027' and tp.is_available and tp.acquisition not in ('released', 'unsold')
+       group by f.code order by f.code`);
+    expect(r.rows.map((x) => [x.code, x.n])).toEqual([["CSK", 25], ["DC", 25], ["GT", 25], ["KKR", 25], ["LSG", 25],
+      ["MI", 24], ["PBKS", 25], ["RCB", 25], ["RR", 25], ["SRH", 25]]);
+    expect(r.rows.every((x) => x.os <= 8)).toBe(true);
   });
   it("creates a profile on sign-up", async () => {
     const r = await db.query<{ display_name: string }>(`select display_name from public.profiles where id = '${A}'`);

@@ -61,7 +61,7 @@ _Last updated: 15 Dec 2026._
 - Load testing with 60 users.
 
 ## Owner decisions needed
-1. **Credits:** final values for all 184 players, plus the auction buys from 16 Dec. 156 of the current values are estimates.
+1. **Credits:** final values for all 249 available players. The 68 auction buys (16 Dec, migration 021) have proposed estimates marked "Estimate - review"; 156 of the retained players' values are also estimates. New buys still need roles verified and face photos.
 2. **Roles:** verify the primary role of each player. The role minimums depend on it.
 3. **Scoring table:** points per run, wicket and so on, plus the captain and vice-captain multipliers. Nothing is invented yet.
 4. **Super Powers and the 12TH MAN:** how the multipliers stack.
